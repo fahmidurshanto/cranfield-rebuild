@@ -23,6 +23,17 @@ storageRouter.use(requireUserAuth);
 
 const isAdmin = (req: Request) => (req.auth?.Roles || []).includes("admin");
 
+// Business-logic revert (2026-12-25): document upload/delete are
+// administrator-only. Customers list/download only documents whose
+// IdsAllowedToRead contains their own id. Guard runs before multer so a
+// denied customer upload never writes a temp file.
+function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  if (!isAdmin(req)) {
+    return res.status(403).json({ message: "Forbidden: administrators only" });
+  }
+  return next();
+}
+
 // Upload root: SRORAGE_LOCATION (old spelling) or UPLOAD_DIR, else
 // backend/uploads (git-ignored). Local dev therefore never writes elsewhere.
 export function uploadRoot(): string {
@@ -168,8 +179,9 @@ async function listFiles(req: Request, res: Response, forcedUserId?: string) {
 }
 
 // POST /storage/uploadFile (multipart: file + customerId)
-// Admin uploads for any customer; a customer can only upload for themselves.
-storageRouter.post("/uploadFile", featureMap("storage/uploadfile"), uploadMiddleware, async (req: Request, res: Response) => {
+// Administrator-only (business-logic revert): admin uploads for a customer;
+// customers cannot upload, including for themselves.
+storageRouter.post("/uploadFile", requireAdmin, featureMap("storage/uploadfile"), uploadMiddleware, async (req: Request, res: Response) => {
   const tmpPath = (req as any).file?.path as string | undefined;
   const cleanupTmp = async () => {
     if (tmpPath) await unlink(tmpPath).catch(() => undefined);
@@ -183,13 +195,7 @@ storageRouter.post("/uploadFile", featureMap("storage/uploadfile"), uploadMiddle
       return res.status(400).json({ message: "Invalid file name" });
     }
     const requestedCustomer = String(req.body?.customerId || "").trim();
-    const customerId = isAdmin(req)
-      ? requestedCustomer || req.auth!.UserId
-      : req.auth!.UserId; // customer uploads are always their own
-    if (!isAdmin(req) && requestedCustomer && requestedCustomer !== req.auth!.UserId) {
-      await cleanupTmp();
-      return res.status(403).json({ message: "Forbidden" });
-    }
+    const customerId = requestedCustomer || req.auth!.UserId;
     const target = await User.findOne({ _id: customerId }, { _id: 1 }).lean<any>();
     if (!target) {
       await cleanupTmp();
@@ -278,6 +284,6 @@ async function deleteFile(req: Request, res: Response) {
   });
 }
 
-// Old GET delete path kept + REST DELETE alias; both guarded.
-storageRouter.get("/deleteFile/:fileId", featureMap("storage/deletefile"), deleteFile);
-storageRouter.delete("/deleteFile/:fileId", featureMap("storage/deletefile"), deleteFile);
+// Old GET delete path kept + REST DELETE alias; both administrator-only.
+storageRouter.get("/deleteFile/:fileId", requireAdmin, featureMap("storage/deletefile"), deleteFile);
+storageRouter.delete("/deleteFile/:fileId", requireAdmin, featureMap("storage/deletefile"), deleteFile);

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { API_URL, saveSession } from "@/lib/auth";
 import { BrandLockup, BrandMark } from "@/components/brand";
@@ -191,10 +190,7 @@ export default function LoginPage() {
             </form>
 
             <p className="mt-6 text-center text-[13px] text-slate-500">
-              New to Cranfield?{" "}
-              <Link href="/signup" className="font-semibold text-navy-700 hover:text-navy-900">
-                Create an account
-              </Link>
+              Customer accounts are created by Cranfield administrators.
             </p>
 
             <div className="mt-7 rounded-2xl border border-dashed border-gold-300 bg-gold-100/50 px-4 py-3.5">

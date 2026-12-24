@@ -1,7 +1,7 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { User, UserLoginLog } from "../models/index.js";
-import { requireUserAuth } from "../middleware/auth.js";
+import { requireRole, requireUserAuth } from "../middleware/auth.js";
 import {
   newId,
   signAnonymousToken,
@@ -91,14 +91,17 @@ const anonymousLimit = (req: any, res: any, next: any) =>
 authRouter.post("/token", anonymousLimit, login);
 authRouter.post("/login", login);
 
-// Phase 3C: POST /auth/signup — public self-signup, old path and old
-// result shape (200 `true`), old record shape exactly:
+// POST /auth/signup — administrator-only account creation (business-logic
+// revert 2026-12-25). The old endpoint was technically unguarded, but its
+// only portal caller was the admin contacts addUser flow and no public
+// register route was registered; public self-registration is disabled.
+// Unauthenticated = 401, customer/anonymous = 403. Old path, result shape
+// (200 true) and record shape are kept for admin callers:
 //   Roles ["annonymous", "customer", "appuser"] (spelling as in the data),
 //   Active: true immediately with the caller-chosen password bcrypt-hashed
 //   (cost 10), RolesAllowedToRead/Update/Write ["admin"], DisplayName
-//   defaults to "First Last". No activation step: the old signup never
-//   had one (activation belongs to admin createCustomer without a
-//   password, Phase 3B), so a new customer signs in straight away.
+//   defaults to "First Last". No activation step on this admin path
+//   (activation belongs to admin createCustomer without a password).
 // Hardening over the old endpoint, without changing the stored record:
 //   - Roles/Active/permissions/_id/finance fields in the payload are
 //     IGNORED (allow-listed profile fields only) — no role escalation
@@ -110,11 +113,9 @@ authRouter.post("/login", login);
 //     old signup and admin createCustomer — that does reveal that an
 //     email is registered; kept for compatibility and documented in the
 //     README rather than silently changing the contract.
-//   - Per-IP rate limit + honeypot (hidden `Website` field: filled =
-//     fake success, nothing created), same pattern as sendEmail.
-//   - Phone/NRIC/Address/Nationality/DateOfBirth optional (old DTO
-//     required Phone/NRIC strings; a public form should not force an
-//     NRIC). Provided values are stored under the exact old field names.
+//   - Per-IP rate limit retained; honeypot field retained harmlessly.
+//   - Phone/NRIC/Address/Nationality/DateOfBirth optional. Provided
+//     values are stored under the exact old field names.
 const signupLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 30 });
 
 const SIGNUP_LIMITS: Record<string, number> = {
@@ -127,7 +128,7 @@ const SIGNUP_LIMITS: Record<string, number> = {
   Nationality: 100,
 };
 
-authRouter.post("/signup", signupLimit, async (req, res) => {
+authRouter.post("/signup", requireUserAuth, requireRole("admin"), signupLimit, async (req, res) => {
   const body = req.body || {};
 
   if (String(body.Website || body.website || body.Honeypot || "").trim()) {

@@ -11,7 +11,8 @@ import {
   rowMatchesRoute,
 } from "./lib/featureMap.js";
 
-// Phase 3C integration tests: public signup + anonymous website token +
+// Phase 3C integration tests: admin-only signup (business-logic revert:
+// public self-signup disabled) + anonymous website token +
 // FeatureEndpointMap enforcement, against the LOCAL copy only (backend
 // :4100, local Mongo :27018, mail preview mode — nothing is sent). Temp
 // users/contacts/preview files and ONE temporary featureendpointmaps row
@@ -109,7 +110,31 @@ after(async () => {
   await mongoose.disconnect();
 });
 
-test("signup creates an Active customer with the exact old role set, then login works", async () => {
+test("public signup denied; admin signup creates an Active customer with the exact old role set, then login works", async () => {
+  const publicAttempt = await api("/auth/signup", {
+    method: "POST",
+    body: {
+      FirstName: "Public",
+      LastName: "Attempt",
+      Email: `phase3c-public-${stamp}@local.test`,
+      Password: chosenPassword,
+    },
+  });
+  assert.equal(publicAttempt.status, 401, "unauthenticated signup denied");
+  const customerAttempt = await api(
+    "/auth/signup",
+    {
+      method: "POST",
+      body: {
+        FirstName: "Customer",
+        LastName: "Attempt",
+        Email: `phase3c-customer-signup-${stamp}@local.test`,
+        Password: chosenPassword,
+      },
+    },
+    demoCustomerToken,
+  );
+  assert.equal(customerAttempt.status, 403, "customer signup denied (admin-only)");
   const res = await api("/auth/signup", {
     method: "POST",
     body: {
@@ -119,7 +144,7 @@ test("signup creates an Active customer with the exact old role set, then login 
       Phone: "0123456789",
       Password: chosenPassword,
     },
-  });
+  }, adminToken);
   assert.equal(res.status, 200);
   assert.equal(res.body, true, "old response shape: true");
 
@@ -137,7 +162,7 @@ test("signup creates an Active customer with the exact old role set, then login 
   assert.ok(String(user.Password).startsWith("$2"), "password is bcrypt-hashed");
   assert.notEqual(user.Password, chosenPassword);
 
-  // No activation step for signup (old behaviour): sign in immediately,
+  // No activation step on the admin signup path: sign in immediately,
   // even with different email casing.
   const session = await login(signupEmail.toUpperCase(), chosenPassword);
   assert.equal(session.status, 200, "signup -> login chain");
@@ -163,7 +188,7 @@ test("signup ignores role/permission escalation fields in the payload", async ()
       Finance: 999999,
       NameOfCompany: "Should Not Store",
     },
-  });
+  }, adminToken);
   assert.equal(res.status, 200);
 
   const user: any = await mongoose.connection
@@ -193,26 +218,26 @@ test("signup validation, duplicate email and honeypot", async () => {
       Email: signupEmail,
       Password: chosenPassword,
     },
-  });
+  }, adminToken);
   assert.equal(duplicate.status, 409, "duplicate email (old behaviour)");
   assert.equal(duplicate.body.message, "Email already exists");
 
   const short = await api("/auth/signup", {
     method: "POST",
     body: { FirstName: "A", LastName: "B", Email: `phase3c-short-${stamp}@local.test`, Password: "short" },
-  });
+  }, adminToken);
   assert.equal(short.status, 400, "password minimum 8");
 
   const badEmail = await api("/auth/signup", {
     method: "POST",
     body: { FirstName: "A", LastName: "B", Email: "not-an-email", Password: chosenPassword },
-  });
+  }, adminToken);
   assert.equal(badEmail.status, 400);
 
   const noName = await api("/auth/signup", {
     method: "POST",
     body: { Email: `phase3c-noname-${stamp}@local.test`, Password: chosenPassword },
-  });
+  }, adminToken);
   assert.equal(noName.status, 400);
 
   const honeypot = await api("/auth/signup", {
@@ -224,7 +249,7 @@ test("signup validation, duplicate email and honeypot", async () => {
       Password: chosenPassword,
       Website: "https://spam.example",
     },
-  });
+  }, adminToken);
   assert.equal(honeypot.status, 200, "honeypot gets fake success");
   const created = await mongoose.connection
     .collection("users")

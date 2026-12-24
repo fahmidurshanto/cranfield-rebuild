@@ -67,11 +67,11 @@ export const FALLBACK_ROLES: Record<string, string[]> = {
   "user/resendactivation": ["admin"],
   "user/update": ["admin", "customer", "appuser"],
   "user/delete": ["admin"],
-  "storage/uploadfile": ["admin", "customer", "appuser"],
+  "storage/uploadfile": ["admin"], // business-logic revert: admin-only upload
   "storage/getfiles": ["admin", "customer", "appuser"],
   "storage/getfilesbyuser": ["admin", "customer", "appuser"],
   "storage/getfile": ["admin", "customer", "appuser"],
-  "storage/deletefile": ["admin", "customer", "appuser"],
+  "storage/deletefile": ["admin"], // business-logic revert: admin-only delete
   "business/sendemail": ["admin", "customer", "appuser", "annonymous"],
 };
 

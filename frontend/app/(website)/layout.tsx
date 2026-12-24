@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/website/site-header";
 /**
  * Public website shell. The website lives in the SAME Next.js app as the
  * portal (one deployable): public pages are this route group, while
- * /login, /dashboard, /users, /documents, /login-logs, /signup and
+ * /login, /dashboard, /users, /documents, /login-logs and
  * /set-password stay exactly as they were outside the group.
  */
 export default function WebsiteLayout({

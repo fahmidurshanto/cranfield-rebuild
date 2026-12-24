@@ -218,7 +218,7 @@ test("upload -> list -> download bytes match -> cross-user denied -> delete", as
   const otherDl = await api(`/storage/getFile/${fileId}`, {}, customerToken);
   assert.equal(otherDl.status, 404);
   const otherDel = await api(`/storage/deleteFile/${fileId}`, { method: "DELETE" }, customerToken);
-  assert.equal(otherDel.status, 404);
+  assert.equal(otherDel.status, 403, "delete is administrator-only");
 
   // Customer uploading for someone else is forbidden.
   const badForm = new FormData();
@@ -240,16 +240,16 @@ test("upload -> list -> download bytes match -> cross-user denied -> delete", as
   const noFile = await api("/storage/uploadFile", { method: "POST", body: emptyForm }, adminToken);
   assert.equal(noFile.status, 400);
 
-  // Customer uploads their own document, then deletes it.
+  // Business-logic revert: a customer cannot upload even their own
+  // document, and cannot delete a document shared with them.
   const ownForm = new FormData();
   ownForm.append("file", new Blob(["own doc\n"], { type: "text/plain" }), "own-note.txt");
   const ownUp = await api("/storage/uploadFile", { method: "POST", body: ownForm }, tempToken);
-  assert.equal(ownUp.status, 201);
-  assert.deepEqual(ownUp.body.Data.IdsAllowedToRead, [tempId]);
-  const ownDel = await api(`/storage/deleteFile/${ownUp.body.Data.FileId}`, { method: "DELETE" }, tempToken);
-  assert.equal(ownDel.status, 200);
+  assert.equal(ownUp.status, 403, "customer upload forbidden (admin-only)");
+  const ownDel = await api(`/storage/deleteFile/${fileId}`, { method: "DELETE" }, tempToken);
+  assert.equal(ownDel.status, 403, "customer delete forbidden (admin-only)");
 
-  const del = await api(`/storage/deleteFile/${fileId}`, { method: "DELETE" }, tempToken);
+  const del = await api(`/storage/deleteFile/${fileId}`, { method: "DELETE" }, adminToken);
   assert.equal(del.status, 200);
   assert.equal(del.body.Data.Deleted, true);
   const gone = await api(`/storage/getFile/${fileId}`, {}, adminToken);

@@ -12,7 +12,6 @@ export default function robots(): MetadataRoute.Robots {
         "/users",
         "/documents",
         "/login-logs",
-        "/signup",
         "/set-password",
       ],
     },
