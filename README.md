@@ -145,5 +145,37 @@ enforcement.
   the portal needs, either the rows or the supplement/fallback tables
   must be agreed with the client first.
 
+Phase 3D: token refresh, pagination, login logs + final QA.
+Full write-up: `docs/PHASE3-REPORT.md`.
+
+- **Refresh rotation**: `POST /auth/refresh { RefreshToken }` (old path/
+  body) now ROTATES — response `{ login_token, refresh_token }`, the
+  presented token is retired, and reusing a retired token revokes the
+  whole session family (generic 401 either way). `POST /auth/logout
+  { RefreshToken }` revokes server-side; sign-out calls it. Only token
+  hashes are stored, in the refresh store (in-memory locally; Redis in
+  production via `REFRESH_STORE`/`REDIS_URL`, same pattern as the
+  activation store; lifetime `REFRESH_TTL_SECONDS`, default the old
+  50,000s). The portal API client refreshes transparently once on a 401
+  (single-flight for concurrent calls), retries the original request,
+  and only sends the user to /login when the refresh itself fails. The
+  anonymous website token still cannot refresh. With this in place,
+  production `JWT_EXPIRES` can be much shorter than the old 7d.
+- **Pagination**: `GET /user/get`, `GET /storage/getFiles[/ByUser]` and
+  `GET /auth/login-logs` accept `?page=&limit=` (`size=` still works;
+  no params = page 1, limit 20; limit clamped 1–100). Responses keep
+  `{ IsSuccess, Data, TotalCount }` and add `Page/PageSize/TotalPages`;
+  TotalCount (plus `ActiveCount` on users, `TotalSize` on documents) is
+  exact, so dashboard figures have no 100-row cap. Customers, Documents
+  and Login logs pages share one pager component (per-page 10/20/50).
+- **Login logs (admin only)**: `/login-logs` page + `GET
+  /auth/login-logs` / `GET /auth/login-stats` (old `POST
+  /auth/getloginlog` kept as a guarded alias), read-only over the
+  existing `userloginlogs` rows (`UserId/DisplayName/LoginTime` only —
+  no success flag or IP exists; rows are successful sign-ins). Stats:
+  total, today, 24h, 7 days, 6 months, unique users, daily last 14
+  days; the admin dashboard shows a login-activity card. Customers and
+  the anonymous token get 403 and no nav entry.
+
 Tests (backend + local Mongo running): `cd backend && npm test`
 Frontend checks: `cd frontend && npm run lint && npm run typecheck && npm run build`
