@@ -1,5 +1,7 @@
 # 03 — Cranfield Old vs New Feature Comparison
 
+> **Post-Phase-3 re-comparison (2026-12-25):** statuses below re-verified fresh (backend 41/41, frontend lint/typecheck/build clean, live unauth/cross-user/anonymous probes). Classification: 23 EQUIVALENT + 6 INTENTIONALLY DIFFERENT = 29/29 portal/backend; identical screens 0/29 (contract identical: DB/bcrypt/endpoints/envelope); website 0/9 missing by plan; combined 29/38 = 76.3%. Full verdict: 04-POST-PHASE3-COMPARISON.md + Cranfield-Post-Phase3-Comparison-Bangla.pdf.
+
 _Audit 2026-12-25; statuses updated after Phase 3 (3A embedded editor, 3B activation/email, 3C signup/anonymous/FeatureEndpointMap, 3D refresh/pagination/login-logs + final QA). Denominator unchanged: 29 real old portal/backend use cases (dead Fuse/template code excluded) + 9 website use cases counted separately (website intentionally later)._
 
 **Portal/backend: MATCH 23 + INTENTIONALLY-CHANGED 6 = 29/29 full-equivalent (100%), PARTIAL 0, MISSING 0. Weighted coverage (partial = ½): 100%.** (At audit time it was 17/29, 58.6%, weighted 72.4%; Phase 3 closed the 8 partials and 4 missing rows — see `docs/PHASE3-REPORT.md`.)
