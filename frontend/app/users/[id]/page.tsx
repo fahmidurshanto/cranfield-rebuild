@@ -13,13 +13,13 @@ import {
 import {
   Alert,
   Avatar,
-  Badge,
   Button,
   ButtonLink,
   Card,
   CardHeader,
   Checkbox,
   ConfirmDialog,
+  EmbeddedListEditor,
   EmptyState,
   Field,
   IconArrowLeft,
@@ -34,11 +34,6 @@ import {
   RoleBadges,
   Skeleton,
   StatusBadge,
-  TableWrap,
-  Td,
-  Th,
-  Thead,
-  Tr,
   useToast,
 } from "@/components/ui";
 
@@ -73,48 +68,35 @@ const TRUST_FIELDS = [
   ["Nixdax", "Nixdax"],
 ] as const;
 
+// Embedded Property lists, edited exactly as in the old admin dialogs:
+// finance = name + USD amount, service = name + value, entities = name +
+// active toggle. Admin edits; the customer sees their own lists read-only.
 const LISTS = [
-  ["FinancialSummaryList", "Financial summary"],
-  ["ServiceAnalysisList", "Service analysis"],
-  ["PrimaryEntityList", "Primary entity"],
-  ["ThirdPartyEntityList", "Third party entity"],
+  {
+    key: "FinancialSummaryList",
+    title: "Financial summary",
+    kind: "amount",
+    description: "Field name and USD amount for each entry",
+  },
+  {
+    key: "ServiceAnalysisList",
+    title: "Service analysis",
+    kind: "value",
+    description: "Field name and value for each entry",
+  },
+  {
+    key: "PrimaryEntityList",
+    title: "Primary entities",
+    kind: "entity",
+    description: "Primary entities and whether each is active",
+  },
+  {
+    key: "ThirdPartyEntityList",
+    title: "3rd-party entities / marketing agents",
+    kind: "entity",
+    description: "Third-party entities / marketing agents and whether each is active",
+  },
 ] as const;
-
-function EmbeddedList({ title, items }: { title: string; items?: PropertyItem[] }) {
-  return (
-    <Card className="overflow-hidden">
-      <CardHeader
-        title={title}
-        description="Existing embedded data, preserved untouched on save"
-        action={<Badge tone="slate">{items?.length || 0} entries</Badge>}
-      />
-      {!items?.length ? (
-        <p className="px-6 py-8 text-center text-sm text-slate-500">No entries recorded.</p>
-      ) : (
-        <TableWrap>
-          <Thead>
-            <Th>Field</Th>
-            <Th>Amount</Th>
-            <Th>Status</Th>
-          </Thead>
-          <tbody>
-            {items.map((item, i) => (
-              <Tr key={String(item._id || i)}>
-                <Td className="font-medium text-slate-900">{item.FieldName || "—"}</Td>
-                <Td className="text-slate-600 tabular-nums">{item.FieldAmount || "—"}</Td>
-                <Td>
-                  <Badge tone={item.IsActive ? "green" : "slate"} dot>
-                    {item.IsActive ? "Active" : "Inactive"}
-                  </Badge>
-                </Td>
-              </Tr>
-            ))}
-          </tbody>
-        </TableWrap>
-      )}
-    </Card>
-  );
-}
 
 function DetailSkeleton() {
   return (
@@ -200,6 +182,21 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
     } finally {
       setBusy(false);
     }
+  }
+
+  // Each embedded list saves on its own (old dialogs were section-scoped);
+  // the profile save above never sends the lists, so it cannot wipe them.
+  async function saveEmbedded(
+    key: (typeof LISTS)[number]["key"],
+    title: string,
+    rows: PropertyItem[],
+  ) {
+    const data = await apiFetch<ApiEnvelope<UserRecord>>("/user/update", {
+      method: "POST",
+      body: { ItemId: id, [key]: rows },
+    });
+    setUser(data.Data);
+    toast("success", `${title} saved.`);
   }
 
   async function remove() {
@@ -369,7 +366,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-3.5 shadow-card">
                 <p className="flex items-center gap-2 text-[13px] text-slate-500">
                   <IconFile className="h-4 w-4 text-gold-600" />
-                  Embedded and unknown existing fields stay untouched.
+                  Profile save leaves the embedded lists below untouched — each list saves separately.
                 </p>
                 <Button type="submit" loading={busy} size="lg">
                   {!busy && <IconCheck className="h-4.5 w-4.5" />}
@@ -378,12 +375,20 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
               </div>
             </form>
 
-            <div className="grid items-start gap-4 lg:grid-cols-2">
-              {LISTS.map(([key, label]) => (
-                <EmbeddedList
-                  key={key}
-                  title={label}
-                  items={user[key] as PropertyItem[] | undefined}
+            <div data-embedded-lists className="grid items-start gap-4 lg:grid-cols-2">
+              {LISTS.map((list) => (
+                <EmbeddedListEditor
+                  key={`${id}-${list.key}`}
+                  title={list.title}
+                  kind={list.kind}
+                  description={
+                    isAdmin
+                      ? list.description
+                      : "Managed by your Cranfield administrator — read only for you"
+                  }
+                  items={user[list.key] as PropertyItem[] | undefined}
+                  editable={isAdmin}
+                  onSave={(rows) => saveEmbedded(list.key, list.title, rows)}
                 />
               ))}
             </div>

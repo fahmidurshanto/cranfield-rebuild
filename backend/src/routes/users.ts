@@ -5,7 +5,7 @@ import { User } from "../models/index.js";
 import { requireAuth } from "../middleware/auth.js";
 import { newId } from "../lib/tokens.js";
 
-// Phase 2: user/customer management on the EXISTING `users` collection.
+// Phase 2 + 3A: user/customer management on the EXISTING `users` collection.
 // Hard rules: exact field names, no migration/rename/drop, unknown/embedded
 // fields preserved (updates are $set of sent allow-listed fields only),
 // password hash is never returned and never overwritten by blank/plaintext.
@@ -196,6 +196,103 @@ userRouter.post("/createCustomer", async (req: Request, res: Response) => {
   });
 });
 
+
+// Phase 3A: embedded Property lists (FinancialSummaryList, ServiceAnalysisList,
+// PrimaryEntityList, ThirdPartyEntityList). Exact old row shape:
+// { FieldName: string, FieldAmount: string, IsActive: boolean } plus the
+// subdocument _id and any unknown legacy keys, which must survive an edit.
+// Finance/service rows use FieldName+FieldAmount, entity rows FieldName+
+// IsActive (old Angular contact-form); the other key, when already stored,
+// is preserved rather than invented or wiped.
+const MAX_EMBEDDED_ROWS = 200;
+const NUMERIC_AMOUNT_RE = /^-?\d{1,3}(,\d{3})*(\.\d+)?$|^-?\d+(\.\d+)?$/;
+const OBJECT_ID_RE = /^[0-9a-fA-F]{24}$/;
+
+function validateEmbeddedList(
+  field: string,
+  value: unknown,
+  existingRows: unknown,
+): { rows: any[] } | { error: string } {
+  if (!Array.isArray(value)) return { error: `${field} must be a list` };
+  if (value.length > MAX_EMBEDDED_ROWS) {
+    return { error: `${field} can have at most ${MAX_EMBEDDED_ROWS} entries` };
+  }
+  const existingById = new Map<string, any>();
+  if (Array.isArray(existingRows)) {
+    for (const row of existingRows) {
+      if (row && typeof row === "object" && (row as any)._id != null) {
+        existingById.set(String((row as any)._id), row);
+      }
+    }
+  }
+  const seenIds = new Set<string>();
+  const rows: any[] = [];
+  for (let i = 0; i < value.length; i++) {
+    const item: any = value[i];
+    const label = `${field} entry ${i + 1}`;
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      return { error: `${label} must be an object` };
+    }
+    for (const key of Object.keys(item)) {
+      if (
+        key === "__proto__" || key === "constructor" || key === "prototype" ||
+        key.startsWith("$") || key.includes(".")
+      ) {
+        return { error: `${label} has an invalid field name: ${key}` };
+      }
+    }
+    if ("_id" in item && item._id != null) {
+      if (typeof item._id !== "string" || !item._id.trim()) {
+        return { error: `${label} _id must be a string` };
+      }
+      if (seenIds.has(item._id)) return { error: `${field} has a duplicate entry id` };
+      seenIds.add(item._id);
+    }
+    if ("FieldName" in item && item.FieldName != null && typeof item.FieldName !== "string") {
+      return { error: `${label} FieldName must be text` };
+    }
+    if (
+      "FieldAmount" in item && item.FieldAmount != null &&
+      typeof item.FieldAmount !== "string" && typeof item.FieldAmount !== "number"
+    ) {
+      return { error: `${label} FieldAmount must be text` };
+    }
+    if (typeof item.FieldAmount === "number" && !Number.isFinite(item.FieldAmount)) {
+      return { error: `${label} FieldAmount must be a number` };
+    }
+    if ("IsActive" in item && item.IsActive != null && typeof item.IsActive !== "boolean") {
+      return { error: `${label} IsActive must be true or false` };
+    }
+    // Merge over the stored row with the same _id: unknown legacy keys and
+    // fields this section does not edit survive even if the client omits
+    // them. Rows absent from the sent list are deleted (empty list clears);
+    // new rows keep exactly what was sent, nothing is invented for them.
+    const stored = item._id != null ? existingById.get(String(item._id)) : undefined;
+    const row: any = { ...(stored || {}), ...item };
+    // A non-ObjectId legacy _id cannot be cast by Mongoose; drop it so the
+    // row is kept (with a fresh subdocument id) instead of failing the save.
+    if (row._id != null && !OBJECT_ID_RE.test(String(row._id))) delete row._id;
+    if ("FieldName" in item) {
+      row.FieldName = item.FieldName == null ? "" : item.FieldName.trim();
+      if (row.FieldName.length > 200) return { error: `${label} FieldName is too long` };
+    }
+    if ("FieldAmount" in item) {
+      // Old finance form sent a number; the stored type is String, keep it so.
+      row.FieldAmount = item.FieldAmount == null ? "" : String(item.FieldAmount).trim();
+      if (row.FieldAmount.length > 500) return { error: `${label} FieldAmount is too long` };
+      if (
+        field === "FinancialSummaryList" && row.FieldAmount !== "" &&
+        !NUMERIC_AMOUNT_RE.test(row.FieldAmount)
+      ) {
+        return { error: `${label} amount must be a number (USD)` };
+      }
+    }
+    if ("IsActive" in item) row.IsActive = item.IsActive == null ? false : item.IsActive;
+    rows.push(row);
+  }
+  return { rows };
+}
+
 async function updateUser(req: Request, res: Response) {
   const body = req.body || {};
   const id = String(req.params.id || body.ItemId || body._id || body.id || "");
@@ -206,7 +303,11 @@ async function updateUser(req: Request, res: Response) {
   }
   // Explicit escalation attempt by a non-admin is rejected, not silently kept.
   if (!admin) {
-    const escalation = ["Roles", "Active", ...FORBIDDEN].filter((f) => f in body);
+    // Embedded trust lists are admin-only too (old customer view was
+    // read-only); reject explicitly instead of silently dropping the edit.
+    const escalation = ["Roles", "Active", ...EMBEDDED_LISTS, ...FORBIDDEN].filter(
+      (f) => f in body,
+    );
     // _id/ItemId identify the record; they are not escalation by themselves.
     const real = escalation.filter((f) => f !== "_id");
     if (real.length) {
@@ -250,16 +351,11 @@ async function updateUser(req: Request, res: Response) {
       }
     }
     if ((EMBEDDED_LISTS as readonly string[]).includes(field)) {
-      if (!Array.isArray(value)) {
-        return res.status(400).json({ message: `${field} must be a list` });
+      const checked = validateEmbeddedList(field, value, existing[field]);
+      if ("error" in checked) {
+        return res.status(400).json({ message: checked.error });
       }
-      // Preserve every key inside each subdocument exactly as sent/stored.
-      value = value.map((item: any) => ({
-        ...(item && typeof item === "object" ? item : {}),
-        FieldName: item?.FieldName ?? "",
-        FieldAmount: item?.FieldAmount ?? "",
-        IsActive: Boolean(item?.IsActive),
-      }));
+      value = checked.rows;
     }
     updates[field] = value;
   }

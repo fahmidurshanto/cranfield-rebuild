@@ -42,10 +42,17 @@ Open http://localhost:3100 — local demo logins (fake local accounts only):
 - Admin: `admin@local.test` / `Admin@12345`
 - Customer: `customer@local.test` / `Customer@12345`
 
-Phase 2 portal: admin Users list/search/create, customer detail/edit
-(embedded trust lists read-only, preserved on save), Documents
-upload/list/download/delete with per-customer ownership. Customer sees
-My profile + own documents only.
+Phase 2 portal: admin Users list/search/create, customer detail/edit,
+Documents upload/list/download/delete with per-customer ownership.
+Customer sees My profile + own documents only.
+
+Phase 3A: admin edits the four embedded Property lists on the customer
+detail page (Financial summary = name + USD amount, Service analysis =
+name + value, Primary / 3rd-party entities = name + active toggle), each
+list saving separately; add/edit/remove rows, empty lists allowed.
+Customer sees their own lists read-only and the API rejects customer
+list edits (403). Unknown keys inside a row and lists untouched by a
+profile save are preserved exactly.
 
 Tests (backend + local Mongo running): `cd backend && npm test`
 Frontend checks: `cd frontend && npm run lint && npm run typecheck && npm run build`
