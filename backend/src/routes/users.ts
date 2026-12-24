@@ -11,6 +11,7 @@ import {
 } from "../lib/activation.js";
 import { sendActivationEmail } from "../lib/mailer.js";
 import { rateLimit } from "../lib/rateLimit.js";
+import { pageMeta, parsePaging } from "../lib/pagination.js";
 
 // Phase 2 + 3A: user/customer management on the EXISTING `users` collection.
 // Hard rules: exact field names, no migration/rename/drop, unknown/embedded
@@ -90,13 +91,12 @@ function listItem(user: any) {
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-function paging(req: Request) {
-  const sizeRaw = Number(req.query.size);
-  const size = Number.isFinite(sizeRaw) && sizeRaw > 0 ? Math.min(sizeRaw, 100) : 50;
-  const pageRaw = Number(req.query.page);
-  const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
-  return { size, page, skip: size * (page - 1) };
-}
+// Phase 3D pagination (lib/pagination.ts): ?page=&limit= (size= still
+// accepted), default limit 20, clamped 1..100. The response keeps the old
+// { IsSuccess, Data, TotalCount } fields and adds Page/PageSize/TotalPages;
+// TotalCount is the exact filtered count, so dashboard totals stay exact
+// beyond one page. Sort gets an _id tie-break so pages never overlap or
+// skip rows that share a createdAt timestamp.
 
 async function findUser(id: string) {
   return User.findOne({ _id: id }).lean<any>();
@@ -105,7 +105,7 @@ async function findUser(id: string) {
 // GET /user/get — admin only, customers only (old behaviour), searchable.
 userRouter.get("/get", featureMap("user/get"), async (req: Request, res: Response) => {
   if (!isAdmin(req)) return res.status(403).json({ message: "Forbidden" });
-  const { size, skip } = paging(req);
+  const paging = parsePaging(req.query as Record<string, unknown>);
   const keyword = String(req.query.keyword || "").trim();
   const query: any = { Roles: "customer" };
   if (keyword) {
@@ -115,11 +115,22 @@ userRouter.get("/get", featureMap("user/get"), async (req: Request, res: Respons
       { Email: rx }, { Phone: rx }, { NameOfCompany: rx },
     ];
   }
-  const [users, total] = await Promise.all([
-    User.find(query).sort({ createdAt: -1 }).limit(size).skip(skip).lean<any[]>(),
+  const [users, total, activeCount] = await Promise.all([
+    User.find(query)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(paging.limit)
+      .skip(paging.skip)
+      .lean<any[]>(),
     User.countDocuments(query),
+    // Exact active count for the dashboard, independent of page size.
+    User.countDocuments({ ...query, Active: true }),
   ]);
-  return res.json({ IsSuccess: true, Data: users.map(listItem), TotalCount: total });
+  return res.json({
+    IsSuccess: true,
+    Data: users.map(listItem),
+    ...pageMeta(total, paging),
+    ActiveCount: activeCount,
+  });
 });
 
 // GET /user/getById/:id — admin any, customer only self (old guard was commented out).

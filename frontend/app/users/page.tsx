@@ -24,6 +24,7 @@ import {
   Input,
   Modal,
   PageHeader,
+  Pager,
   RoleBadges,
   StatusBadge,
   TableSkeleton,
@@ -62,6 +63,9 @@ export default function UsersPage() {
   const { toast } = useToast();
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
   const [keyword, setKeyword] = useState("");
   const [appliedKeyword, setAppliedKeyword] = useState("");
   const [loading, setLoading] = useState(true);
@@ -71,37 +75,48 @@ export default function UsersPage() {
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const fetchUsers = useCallback(async (kw: string) => {
-    const q = new URLSearchParams({ size: "100" });
+  // Phase 3D server pagination: page/limit go to the API, search stays
+  // server-side, TotalCount/TotalPages come back exact.
+  const fetchUsers = useCallback(async (kw: string, pageNo: number, limit: number) => {
+    const q = new URLSearchParams({ page: String(pageNo), limit: String(limit) });
     if (kw.trim()) q.set("keyword", kw.trim());
     const data = await apiFetch<ApiEnvelope<UserRecord[]>>(`/user/get?${q.toString()}`);
-    return { users: data.Data || [], total: data.TotalCount ?? (data.Data || []).length };
+    return {
+      users: data.Data || [],
+      total: data.TotalCount ?? (data.Data || []).length,
+      page: data.Page ?? pageNo,
+      totalPages: data.TotalPages ?? 0,
+    };
   }, []);
 
   const load = useCallback(
-    (kw: string) => {
+    (kw: string, pageNo = 1, limit = pageSize) => {
       setLoading(true);
       setError("");
       setAppliedKeyword(kw.trim());
-      return fetchUsers(kw)
-        .then(({ users: rows, total: count }) => {
+      return fetchUsers(kw, pageNo, limit)
+        .then(({ users: rows, total: count, page: current, totalPages: pages }) => {
           setUsers(rows);
           setTotal(count);
+          setPage(current);
+          setTotalPages(pages);
         })
         .catch((err) => setError(err instanceof Error ? err.message : "Failed to load customers"))
         .finally(() => setLoading(false));
     },
-    [fetchUsers],
+    [fetchUsers, pageSize],
   );
 
   useEffect(() => {
     if (!isAdmin) return;
     let cancelled = false;
-    fetchUsers("")
-      .then(({ users: rows, total: count }) => {
+    fetchUsers("", 1, 20)
+      .then(({ users: rows, total: count, page: current, totalPages: pages }) => {
         if (cancelled) return;
         setUsers(rows);
         setTotal(count);
+        setPage(current);
+        setTotalPages(pages);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -326,6 +341,21 @@ export default function UsersPage() {
                 })}
               </tbody>
             </TableWrap>
+          )}
+          {!loading && users.length > 0 && (
+            <Pager
+              page={page}
+              totalPages={totalPages}
+              total={total}
+              pageSize={pageSize}
+              itemCount={users.length}
+              loading={loading}
+              onPageChange={(next) => void load(appliedKeyword, next)}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                void load(appliedKeyword, 1, size);
+              }}
+            />
           )}
         </Card>
       </div>

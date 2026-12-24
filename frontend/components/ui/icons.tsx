@@ -143,3 +143,11 @@ export const IconLock = base(
 );
 
 export const IconChevronDown = base(<path d="m6 9.5 6 6 6-6" />);
+
+export const IconHistory = base(
+  <>
+    <path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3" />
+    <path d="M4.5 17.5v-5h5" />
+    <path d="M12 8v4.5l3 2" />
+  </>,
+);

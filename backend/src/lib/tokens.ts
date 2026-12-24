@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 
 // Token claims mirror the old NestJS backend: a real user token carries
@@ -56,27 +56,9 @@ export function verifyLoginToken(token: string): TokenInfo {
   return jwt.verify(token, secret()) as TokenInfo;
 }
 
-// Old backend stored refresh tokens in Redis for 50,000 seconds.
-// Phase 1 local fallback: in-memory only (does not survive restart).
-// Only real user logins are stored here — anonymous tokens get no refresh
-// token at all, so /auth/refresh can never upgrade one into a session.
-const refreshStore = new Map<string, { info: TokenInfo; expiresAt: number }>();
-const REFRESH_TTL_MS = 50_000 * 1000;
-
-export function issueRefreshToken(info: TokenInfo): string {
-  const token = randomBytes(32).toString("hex");
-  refreshStore.set(token, { info, expiresAt: Date.now() + REFRESH_TTL_MS });
-  return token;
-}
-
-export function readRefreshToken(token: string): TokenInfo | null {
-  const row = refreshStore.get(token);
-  if (!row || !row.info.UserId) return null;
-  if (row.expiresAt < Date.now()) {
-    refreshStore.delete(token);
-    return null;
-  }
-  return row.info;
-}
+// Refresh tokens (rotation, reuse detection, logout revocation, memory /
+// Redis store) live in lib/refresh.ts since Phase 3D. Only real user
+// logins are issued one — anonymous tokens get none, so /auth/refresh can
+// never upgrade one into a session.
 
 export const newId = () => randomUUID();

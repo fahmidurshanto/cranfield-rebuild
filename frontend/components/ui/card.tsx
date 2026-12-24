@@ -4,7 +4,7 @@ export function Card({ className, children }: { className?: string; children: Re
   return (
     <section
       className={cn(
-        "rounded-2xl border border-slate-200/80 bg-white shadow-card",
+        "min-w-0 rounded-2xl border border-slate-200/80 bg-white shadow-card",
         className,
       )}
     >

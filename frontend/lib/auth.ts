@@ -12,6 +12,11 @@ export function getToken(): string | null {
   return window.localStorage.getItem("login_token");
 }
 
+export function getRefreshToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem("refresh_token");
+}
+
 export function getUser(): SessionUser | null {
   if (typeof window === "undefined") return null;
   try {
@@ -26,6 +31,13 @@ export function saveSession(loginToken: string, refreshToken: string, user: Sess
   window.localStorage.setItem("login_token", loginToken);
   window.localStorage.setItem("refresh_token", refreshToken);
   window.localStorage.setItem("session_user", JSON.stringify(user));
+}
+
+// Phase 3D: after a transparent refresh the access token AND the rotated
+// refresh token both change; the stored user stays as it is.
+export function saveTokens(loginToken: string, refreshToken: string) {
+  window.localStorage.setItem("login_token", loginToken);
+  if (refreshToken) window.localStorage.setItem("refresh_token", refreshToken);
 }
 
 export function clearSession() {

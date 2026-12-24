@@ -59,6 +59,7 @@ export interface FeatureMapRow {
 // map has no row for the route.
 export const FALLBACK_ROLES: Record<string, string[]> = {
   "auth/me": ["admin", "customer", "appuser"],
+  "auth/loginlogs": ["admin"], // Phase 3D login-log view + stats
   "user/get": ["admin"],
   "user/getbyid": ["admin", "customer", "appuser"],
   "user/getbyemail": ["admin"],

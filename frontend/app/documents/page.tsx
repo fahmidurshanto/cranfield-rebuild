@@ -29,6 +29,7 @@ import {
   IconX,
   PageHeader,
   PageSkeleton,
+  Pager,
   Select,
   TableSkeleton,
   TableWrap,
@@ -72,6 +73,10 @@ function DocumentsInner() {
   const isAdmin = (me?.Roles || []).includes("admin");
   const { toast } = useToast();
   const [files, setFiles] = useState<FileRecord[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [filterUser, setFilterUser] = useState(params.get("userId") || "");
   const [uploadUser, setUploadUser] = useState(params.get("userId") || "");
@@ -84,33 +89,50 @@ function DocumentsInner() {
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
 
+  // Phase 3D server pagination: page/limit to the API, customer filter
+  // stays server-side, TotalCount/TotalPages exact.
   const fetchFiles = useCallback(
-    async (userId: string) => {
-      const q = new URLSearchParams({ size: "100" });
+    async (userId: string, pageNo: number, limit: number) => {
+      const q = new URLSearchParams({ page: String(pageNo), limit: String(limit) });
       if (isAdmin && userId) q.set("userId", userId);
       const data = await apiFetch<ApiEnvelope<FileRecord[]>>(`/storage/getFiles?${q.toString()}`);
-      return data.Data || [];
+      return {
+        rows: data.Data || [],
+        total: data.TotalCount ?? (data.Data || []).length,
+        page: data.Page ?? pageNo,
+        totalPages: data.TotalPages ?? 0,
+      };
     },
     [isAdmin],
   );
 
+  const applyFiles = useCallback(
+    (result: { rows: FileRecord[]; total: number; page: number; totalPages: number }) => {
+      setFiles(result.rows);
+      setTotal(result.total);
+      setPage(result.page);
+      setTotalPages(result.totalPages);
+    },
+    [],
+  );
+
   const load = useCallback(
-    (userId: string) => {
+    (userId: string, pageNo = 1, limit = pageSize) => {
       setLoading(true);
       setError("");
-      return fetchFiles(userId)
-        .then((rows) => setFiles(rows))
+      return fetchFiles(userId, pageNo, limit)
+        .then(applyFiles)
         .catch((err) => setError(err instanceof Error ? err.message : "Failed to load documents"))
         .finally(() => setLoading(false));
     },
-    [fetchFiles],
+    [fetchFiles, applyFiles, pageSize],
   );
 
   useEffect(() => {
     let cancelled = false;
-    fetchFiles(filterUser)
-      .then((rows) => {
-        if (!cancelled) setFiles(rows);
+    fetchFiles(filterUser, 1, 20)
+      .then((result) => {
+        if (!cancelled) applyFiles(result);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -121,11 +143,22 @@ function DocumentsInner() {
         if (!cancelled) setLoading(false);
       });
     if (isAdmin) {
-      apiFetch<ApiEnvelope<UserRecord[]>>("/user/get?size=100")
-        .then((data) => {
-          if (!cancelled) setUsers(data.Data || []);
-        })
-        .catch(() => undefined);
+      // Upload/filter dropdown needs every customer: walk the paginated
+      // API (100 per request) instead of silently capping at 100.
+      (async () => {
+        const all: UserRecord[] = [];
+        let pageNo = 1;
+        let pages = 1;
+        while (pageNo <= pages) {
+          const data = await apiFetch<ApiEnvelope<UserRecord[]>>(
+            `/user/get?page=${pageNo}&limit=100`,
+          );
+          all.push(...(data.Data || []));
+          pages = data.TotalPages ?? 1;
+          pageNo += 1;
+        }
+        if (!cancelled) setUsers(all);
+      })().catch(() => undefined);
     }
     return () => {
       cancelled = true;
@@ -162,7 +195,7 @@ function DocumentsInner() {
       toast("success", `Uploaded ${data.Data.FileName}`);
       pickFile(null);
       if (fileInput.current) fileInput.current.value = "";
-      await load(filterUser);
+      await load(filterUser, 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -179,7 +212,7 @@ function DocumentsInner() {
       await apiFetch(`/storage/deleteFile/${file.ItemId}`, { method: "DELETE" });
       setPendingDelete(null);
       toast("success", `Deleted ${file.FileName}`);
-      await load(filterUser);
+      await load(filterUser, files.length === 1 && page > 1 ? page - 1 : page);
     } catch (err) {
       setPendingDelete(null);
       setError(err instanceof Error ? err.message : "Delete failed");
@@ -351,7 +384,7 @@ function DocumentsInner() {
               <p className="mt-0.5 text-[13px] text-slate-500" aria-live="polite">
                 {loading
                   ? "Loading documents…"
-                  : `${files.length} document${files.length === 1 ? "" : "s"} · ${formatBytes(totalSize)} total`}
+                  : `${total} document${total === 1 ? "" : "s"} · ${formatBytes(totalSize)} on this page`}
               </p>
             </div>
             {isAdmin && (
@@ -472,6 +505,21 @@ function DocumentsInner() {
                 })}
               </tbody>
             </TableWrap>
+          )}
+          {!loading && files.length > 0 && (
+            <Pager
+              page={page}
+              totalPages={totalPages}
+              total={total}
+              pageSize={pageSize}
+              itemCount={files.length}
+              loading={loading}
+              onPageChange={(next) => void load(filterUser, next)}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                void load(filterUser, 1, size);
+              }}
+            />
           )}
         </Card>
       </div>

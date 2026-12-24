@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import mongoose from "mongoose";
 import assert from "node:assert/strict";
 import { User, FileInfo, Contact, UserLoginLog, FeatureEndpointMap } from "./models/index.js";
 
@@ -18,6 +19,7 @@ test("health endpoint", async () => {
 });
 
 test("login with local fake demo user (existing bcrypt hash)", async () => {
+  const testStart = new Date();
   const res = await fetch(`${BASE}/auth/token`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -33,6 +35,18 @@ test("login with local fake demo user (existing bcrypt hash)", async () => {
     headers: { authorization: `Bearer ${body.login_token}` },
   });
   assert.equal(me.status, 200);
+
+  // Login writes a userloginlogs row; remove the one this test created so
+  // the local copy returns to its starting counts.
+  await mongoose.connect(
+    process.env.MONGODB_URI || "mongodb://127.0.0.1:27018/cranfield_local",
+    { autoIndex: false },
+  );
+  await mongoose.connection.collection("userloginlogs").deleteMany({
+    UserId: body.user.id,
+    LoginTime: { $gte: testStart },
+  } as any);
+  await mongoose.disconnect();
 });
 
 test("wrong password and unknown email get the same generic error", async () => {

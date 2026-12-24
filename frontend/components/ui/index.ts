@@ -8,5 +8,6 @@ export * from "./field";
 export * from "./icons";
 export * from "./modal";
 export * from "./page-header";
+export * from "./pager";
 export * from "./table";
 export * from "./toast";

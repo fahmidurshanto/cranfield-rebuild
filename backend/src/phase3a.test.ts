@@ -33,12 +33,15 @@ const SECOND_ROW: Record<string, any> = {
 };
 
 let adminToken = "";
+let adminId = "";
 let demoCustomerToken = "";
 let demoCustomerId = "";
 let tempToken = "";
 let tempId = "";
 let startUsers = 0;
 let startFiles = 0;
+let startLogs = 0;
+const testStart = new Date();
 const tempEmail = `phase3a-${Date.now()}@local.test`;
 const tempPassword = "TempPass@12345";
 
@@ -77,7 +80,10 @@ before(async () => {
   await mongoose.connect(MONGO, { autoIndex: false });
   startUsers = await mongoose.connection.collection("users").countDocuments();
   startFiles = await mongoose.connection.collection("fileinfos").countDocuments();
-  adminToken = (await login("admin@local.test", "Admin@12345")).login_token;
+  startLogs = await mongoose.connection.collection("userloginlogs").countDocuments();
+  const admin = await login("admin@local.test", "Admin@12345");
+  adminToken = admin.login_token;
+  adminId = admin.user.id;
   const demo = await login("customer@local.test", "Customer@12345");
   demoCustomerToken = demo.login_token;
   demoCustomerId = demo.user.id;
@@ -112,11 +118,19 @@ after(async () => {
       .deleteMany({ UserId: tempId })
       .catch(() => undefined);
   }
+  // Admin/demo sign-ins in before() also wrote login-log rows; remove
+  // exactly those since test start (Phase 3D QA: full-suite counts).
+  await mongoose.connection.collection("userloginlogs").deleteMany({
+    UserId: { $in: [adminId, demoCustomerId].filter(Boolean) },
+    LoginTime: { $gte: testStart },
+  } as any);
   const endUsers = await mongoose.connection.collection("users").countDocuments();
   const endFiles = await mongoose.connection.collection("fileinfos").countDocuments();
+  const endLogs = await mongoose.connection.collection("userloginlogs").countDocuments();
   await mongoose.disconnect();
   assert.equal(endUsers, startUsers, "users count restored after cleanup");
   assert.equal(endFiles, startFiles, "fileinfos count restored after cleanup");
+  assert.equal(endLogs, startLogs, "userloginlogs count restored after cleanup");
 });
 
 test("admin add/edit/delete/empty works for every embedded list", async () => {

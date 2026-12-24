@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { FileInfo, User } from "../models/index.js";
 import { requireUserAuth } from "../middleware/auth.js";
 import { featureMap } from "../lib/featureMap.js";
+import { pageMeta, parsePaging } from "../lib/pagination.js";
 
 // Phase 2: documents on the EXISTING `fileinfos` collection.
 // Old layout preserved: <storage root>/<guid>/<original filename>, metadata
@@ -123,18 +124,14 @@ async function withOwnerNames(files: any[]) {
   }));
 }
 
-function paging(req: Request) {
-  const sizeRaw = Number(req.query.size);
-  const size = Number.isFinite(sizeRaw) && sizeRaw > 0 ? Math.min(sizeRaw, 100) : 50;
-  const pageRaw = Number(req.query.page);
-  const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
-  return { size, skip: size * (page - 1) };
-}
+// Phase 3D pagination (lib/pagination.ts): ?page=&limit= (size= still
+// accepted), default limit 20, clamped 1..100; old envelope fields kept,
+// Page/PageSize/TotalPages added, TotalCount exact.
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 async function listFiles(req: Request, res: Response, forcedUserId?: string) {
-  const { size, skip } = paging(req);
+  const paging = parsePaging(req.query as Record<string, unknown>);
   const query: any = {};
   if (forcedUserId) {
     if (!isAdmin(req) && req.auth!.UserId !== forcedUserId) {
@@ -149,11 +146,25 @@ async function listFiles(req: Request, res: Response, forcedUserId?: string) {
   const keyword = String(req.query.keyword || "").trim();
   if (keyword) query.FileName = { $regex: escapeRegex(keyword), $options: "i" };
 
-  const [files, total] = await Promise.all([
-    FileInfo.find(query).sort({ createdAt: -1 }).limit(size).skip(skip).lean<any[]>(),
+  const [files, total, sizeAgg] = await Promise.all([
+    FileInfo.find(query)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(paging.limit)
+      .skip(paging.skip)
+      .lean<any[]>(),
     FileInfo.countDocuments(query),
+    // Exact storage total for the dashboard, independent of page size.
+    FileInfo.aggregate([
+      { $match: query },
+      { $group: { _id: null, totalSize: { $sum: "$FileSize" } } },
+    ]),
   ]);
-  return res.json({ IsSuccess: true, Data: await withOwnerNames(files), TotalCount: total });
+  return res.json({
+    IsSuccess: true,
+    Data: await withOwnerNames(files),
+    ...pageMeta(total, paging),
+    TotalSize: sizeAgg[0]?.totalSize ?? 0,
+  });
 }
 
 // POST /storage/uploadFile (multipart: file + customerId)

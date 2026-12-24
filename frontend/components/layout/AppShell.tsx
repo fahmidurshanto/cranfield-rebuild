@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { API_URL, clearSession, getToken, type SessionUser } from "@/lib/auth";
+import { clearSession, getToken, type SessionUser } from "@/lib/auth";
+import { apiFetch, logoutSession } from "@/lib/api";
 import { BrandLockup } from "@/components/brand";
 import {
   Avatar,
   IconDashboard,
   IconFolder,
+  IconHistory,
   IconLogout,
   IconMenu,
   IconShield,
@@ -58,6 +60,14 @@ function navFor(user: SessionUser | null): NavItem[] {
     icon: <IconFolder className="h-5 w-5" />,
     match: (p) => p.startsWith("/documents"),
   });
+  if (isAdmin) {
+    items.push({
+      href: "/login-logs",
+      label: "Login logs",
+      icon: <IconHistory className="h-5 w-5" />,
+      match: (p) => p.startsWith("/login-logs"),
+    });
+  }
   return items;
 }
 
@@ -162,10 +172,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       return;
     }
     let cancelled = false;
-    fetch(`${API_URL}/auth/me`, { headers: { authorization: `Bearer ${token}` } })
-      .then(async (res) => {
-        if (!res.ok) throw new Error("unauthorized");
-        const me = (await res.json()) as SessionUser;
+    // Through apiFetch so an expired access token refreshes transparently
+    // (Phase 3D) instead of bouncing a still-valid session to /login.
+    apiFetch<SessionUser>("/auth/me")
+      .then((me) => {
         if (!cancelled) {
           setUser(me);
           setReady(true);
@@ -194,6 +204,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [drawerOpen]);
 
   const signOut = () => {
+    // Revoke the refresh-token family server-side (Phase 3D), then clear
+    // locally either way — sign-out must never wait on the network.
+    void logoutSession();
     clearSession();
     router.replace("/login");
   };

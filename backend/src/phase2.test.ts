@@ -10,13 +10,17 @@ const BASE = process.env.TEST_API_URL || "http://127.0.0.1:4100";
 const MONGO = process.env.MONGODB_URI || "mongodb://127.0.0.1:27018/cranfield_local";
 
 let adminToken = "";
+let adminId = "";
 let customerToken = "";
 let customerId = "";
 let tempToken = "";
 let tempId = "";
+let tempIdForLogs = ""; // tempId is reset after the delete test
 let fileId = "";
 let startUsers = 0;
 let startFiles = 0;
+let startLogs = 0;
+const testStart = new Date();
 const tempEmail = `phase2-${Date.now()}@local.test`;
 const tempPassword = "TempPass@12345";
 
@@ -44,7 +48,10 @@ before(async () => {
   await mongoose.connect(MONGO, { autoIndex: false });
   startUsers = await mongoose.connection.collection("users").countDocuments();
   startFiles = await mongoose.connection.collection("fileinfos").countDocuments();
-  adminToken = (await login("admin@local.test", "Admin@12345")).login_token;
+  startLogs = await mongoose.connection.collection("userloginlogs").countDocuments();
+  const admin = await login("admin@local.test", "Admin@12345");
+  adminToken = admin.login_token;
+  adminId = admin.user.id;
   const cust = await login("customer@local.test", "Customer@12345");
   customerToken = cust.login_token;
   customerId = cust.user.id;
@@ -54,11 +61,19 @@ after(async () => {
   // Best-effort cleanup so the local copy returns to its starting counts.
   if (fileId) await api(`/storage/deleteFile/${fileId}`, { method: "DELETE" }, adminToken).catch(() => undefined);
   if (tempId) await api("/user/delete", { method: "POST", body: { ItemId: tempId } }, adminToken).catch(() => undefined);
+  // Sign-ins during this file wrote userloginlogs rows; remove exactly
+  // those (admin/customer/temp since test start) — Phase 3D QA.
+  await mongoose.connection.collection("userloginlogs").deleteMany({
+    UserId: { $in: [adminId, customerId, tempIdForLogs].filter(Boolean) },
+    LoginTime: { $gte: testStart },
+  } as any);
   const endUsers = await mongoose.connection.collection("users").countDocuments();
   const endFiles = await mongoose.connection.collection("fileinfos").countDocuments();
+  const endLogs = await mongoose.connection.collection("userloginlogs").countDocuments();
   await mongoose.disconnect();
   assert.equal(endUsers, startUsers, "users count restored after cleanup");
   assert.equal(endFiles, startFiles, "fileinfos count restored after cleanup");
+  assert.equal(endLogs, startLogs, "userloginlogs count restored after cleanup");
 });
 
 test("unauthenticated users/documents access is 401", async () => {
@@ -86,6 +101,7 @@ test("admin creates customer; hash never returned; duplicate email 409", async (
   }, adminToken);
   assert.equal(r.status, 201);
   tempId = r.body.Data.ItemId;
+  tempIdForLogs = tempId;
   assert.ok(tempId);
   assert.equal(r.body.Data.Active, true);
   assert.ok(r.body.Data.Roles.includes("customer"));

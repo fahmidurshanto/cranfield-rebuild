@@ -9,6 +9,7 @@ import {
   formatBytes,
   type ApiEnvelope,
   type FileRecord,
+  type LoginStats,
   type UserRecord,
 } from "@/lib/api";
 import {
@@ -21,6 +22,7 @@ import {
   IconArrowRight,
   IconFile,
   IconFolder,
+  IconHistory,
   IconPlus,
   IconShield,
   IconUser,
@@ -34,6 +36,13 @@ import {
 interface DashboardData {
   customers: UserRecord[] | null;
   files: FileRecord[] | null;
+  // Exact totals from the paginated APIs (Phase 3D): the lists above hold
+  // only the recent page, these counts cover every record.
+  customerTotal: number;
+  activeCustomers: number;
+  fileTotal: number;
+  totalSize: number;
+  loginStats: LoginStats | null;
 }
 
 function greeting(): string {
@@ -46,26 +55,57 @@ function greeting(): string {
 export default function DashboardPage() {
   const user = getUser();
   const isAdmin = (user?.Roles || []).includes("admin");
-  const [data, setData] = useState<DashboardData>({ customers: null, files: null });
+  const [data, setData] = useState<DashboardData>({
+    customers: null,
+    files: null,
+    customerTotal: 0,
+    activeCustomers: 0,
+    fileTotal: 0,
+    totalSize: 0,
+    loginStats: null,
+  });
   const [error, setError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
-    const filesReq = apiFetch<ApiEnvelope<FileRecord[]>>("/storage/getFiles?size=100")
-      .then((res) => res.Data || [])
+    // Recent page only (limit=5); exact figures ride along as
+    // TotalCount / ActiveCount / TotalSize, so nothing caps at 100.
+    const filesReq = apiFetch<ApiEnvelope<FileRecord[]>>("/storage/getFiles?page=1&limit=5")
+      .then((res) => ({
+        rows: res.Data || [],
+        total: res.TotalCount ?? (res.Data || []).length,
+        totalSize: res.TotalSize ?? 0,
+      }))
       .catch(() => null);
     const usersReq = isAdmin
-      ? apiFetch<ApiEnvelope<UserRecord[]>>("/user/get?size=100")
-          .then((res) => res.Data || [])
+      ? apiFetch<ApiEnvelope<UserRecord[]>>("/user/get?page=1&limit=5")
+          .then((res) => ({
+            rows: res.Data || [],
+            total: res.TotalCount ?? (res.Data || []).length,
+            active: res.ActiveCount ?? 0,
+          }))
           .catch(() => null)
       : Promise.resolve(null);
-    Promise.all([usersReq, filesReq])
-      .then(([customers, files]) => {
+    const loginReq = isAdmin
+      ? apiFetch<ApiEnvelope<LoginStats>>("/auth/login-stats")
+          .then((res) => res.Data)
+          .catch(() => null)
+      : Promise.resolve(null);
+    Promise.all([usersReq, filesReq, loginReq])
+      .then(([customers, files, loginStats]) => {
         if (cancelled) return;
         if (files === null && (!isAdmin || customers === null)) {
           setError("Some dashboard figures could not be loaded. Your records are unaffected.");
         }
-        setData({ customers, files });
+        setData({
+          customers: customers?.rows ?? null,
+          files: files?.rows ?? null,
+          customerTotal: customers?.total ?? 0,
+          activeCustomers: customers?.active ?? 0,
+          fileTotal: files?.total ?? 0,
+          totalSize: files?.totalSize ?? 0,
+          loginStats,
+        });
       })
       .catch(() => {
         if (!cancelled) setError("Dashboard figures could not be loaded right now.");
@@ -78,9 +118,11 @@ export default function DashboardPage() {
   const loading = data.files === null && !error;
   const files = data.files || [];
   const customers = data.customers || [];
-  const activeCustomers = customers.filter((c) => c.Active).length;
-  const totalSize = files.reduce((sum, f) => sum + (f.FileSize || 0), 0);
+  const activeCustomers = data.activeCustomers;
+  const totalSize = data.totalSize;
   const recentFiles = files.slice(0, 5);
+  const loginStats = data.loginStats;
+  const maxDaily = Math.max(1, ...(loginStats?.DailyLast14Days.map((d) => d.count) || [1]));
   const firstName = (user?.DisplayName || "").split(" ")[0];
 
   return (
@@ -126,8 +168,8 @@ export default function DashboardPage() {
             <>
               <StatCard
                 label="Customers"
-                value={loading ? <Skeleton className="h-9 w-16" /> : customers.length}
-                hint={loading ? "Loading…" : `${activeCustomers} active, ${customers.length - activeCustomers} inactive`}
+                value={loading ? <Skeleton className="h-9 w-16" /> : data.customerTotal}
+                hint={loading ? "Loading…" : `${activeCustomers} active, ${data.customerTotal - activeCustomers} inactive`}
                 icon={<IconUsers className="h-5 w-5" />}
               />
               <StatCard
@@ -157,18 +199,70 @@ export default function DashboardPage() {
           )}
           <StatCard
             label={isAdmin ? "Documents" : "My documents"}
-            value={loading ? <Skeleton className="h-9 w-16" /> : files.length}
-            hint={loading ? "Loading…" : files.length ? "Stored on existing file records" : "No documents yet"}
+            value={loading ? <Skeleton className="h-9 w-16" /> : data.fileTotal}
+            hint={loading ? "Loading…" : data.fileTotal ? "Stored on existing file records" : "No documents yet"}
             icon={<IconFolder className="h-5 w-5" />}
           />
           <StatCard
             label="Storage used"
             value={loading ? <Skeleton className="h-9 w-24" /> : formatBytes(totalSize)}
-            hint="Across listed documents"
+            hint="Across all documents"
             icon={<IconFile className="h-5 w-5" />}
             accent
           />
         </div>
+
+        {isAdmin && loginStats && (
+          <Card className="px-5 py-4 sm:px-6">
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-50 text-navy-700">
+                  <IconHistory className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-[11px] font-bold tracking-[0.14em] text-slate-500 uppercase">
+                    Login activity
+                  </p>
+                  <Link
+                    href="/login-logs"
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-navy-700 transition-colors hover:text-navy-900"
+                  >
+                    View login logs <IconArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+              {(
+                [
+                  ["Today", loginStats.TodayLogins],
+                  ["Last 7 days", loginStats.Last7DaysLogins],
+                  ["Last 6 months", loginStats.Last6MonthsLogins],
+                  ["All time", loginStats.TotalLogins],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <p className="font-display text-2xl font-bold tracking-tight text-navy-950 tabular-nums">
+                    {value}
+                  </p>
+                  <p className="text-xs text-slate-500">{label}</p>
+                </div>
+              ))}
+              <div
+                className="ml-auto hidden items-end gap-1 sm:flex"
+                role="img"
+                aria-label={`Daily sign-ins, last 14 days: ${loginStats.DailyLast14Days.map((d) => d.count).join(", ")}`}
+              >
+                {loginStats.DailyLast14Days.map((day) => (
+                  <span
+                    key={day.date}
+                    title={`${day.date}: ${day.count} sign-in${day.count === 1 ? "" : "s"}`}
+                    className="w-2.5 rounded-t bg-navy-200 transition-colors hover:bg-gold-400"
+                    style={{ height: `${8 + Math.round((day.count / maxDaily) * 36)}px` }}
+                  />
+                ))}
+              </div>
+            </div>
+          </Card>
+        )}
 
         <div className="grid items-start gap-4 lg:grid-cols-5">
           <Card className="lg:col-span-3">
