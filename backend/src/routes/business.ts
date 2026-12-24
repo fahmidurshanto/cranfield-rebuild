@@ -4,6 +4,7 @@ import { requireAuth } from "../middleware/auth.js";
 import { newId } from "../lib/tokens.js";
 import { sendContactEmail } from "../lib/mailer.js";
 import { rateLimit } from "../lib/rateLimit.js";
+import { featureMap } from "../lib/featureMap.js";
 
 // Phase 3B: POST /business/sendEmail — old endpoint, same path and same
 // Contact record (exact old fields on the existing `contacts` collection,
@@ -13,10 +14,11 @@ import { rateLimit } from "../lib/rateLimit.js";
 // Auth scope decision: old route was JWT-guarded and the permission map
 // allowed only `admin` (audit 01 §5/§1.26); the public website contact page
 // had no form at all, so nothing public ever called it. The rebuild keeps
-// it authenticated (unauthenticated = 401) but accepts any valid portal
-// token — admin/customer today, and the `annonymous` website token when
-// Phase 3C adds it, so the future website contact form can use this exact
-// endpoint without another auth change. Abuse controls instead of a wide
+// it authenticated (unauthenticated = 401) but accepts any valid token —
+// admin/customer, and since Phase 3C the `annonymous` website token, so
+// the future website contact form can use this exact endpoint. The
+// FeatureEndpointMap layer below additionally checks the token role
+// (seeded row admin + documented supplement, lib/featureMap.ts). Abuse controls instead of a wide
 // open relay: strict validation + length caps, per-IP rate limit, honeypot
 // field, and delivery only to the configured CONTACT_RECIPIENT_EMAIL (old
 // code mailed the submitter-supplied address — an open relay for anyone
@@ -45,7 +47,13 @@ const sendEmailLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 20 });
 
 businessRouter.post(
   "/sendEmail",
+  // requireAuth (not requireUserAuth): this is the ONE endpoint the
+  // Phase 3C anonymous website token may use. The FeatureEndpointMap
+  // layer then checks the role (seeded row: admin; supplement adds
+  // customer/appuser/annonymous — see lib/featureMap.ts). Unauthenticated
+  // requests still get 401.
   requireAuth,
+  featureMap("business/sendemail"),
   sendEmailLimit,
   async (req: Request, res: Response) => {
     const body = req.body || {};

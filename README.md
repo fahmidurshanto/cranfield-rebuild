@@ -74,8 +74,8 @@ Phase 3B: activation/set-password/email + contact sendEmail.
   file and copy the `set-password` link from `text` to test the flow.
   Production: set `SMTP_HOST/PORT/USER/PASS/FROM` + `APP_BASE_URL` with new
   client credentials (never the exposed old ones).
-- `POST /business/sendEmail` (authenticated; unauthenticated = 401, ready
-  for the Phase 3C anonymous website token): saves the exact old `Contact`
+- `POST /business/sendEmail` (authenticated, incl. the Phase 3C
+  anonymous website token; unauthenticated = 401): saves the exact old `Contact`
   record, delivers to `CONTACT_RECIPIENT_EMAIL` with the submitter as
   Reply-To (old code mailed the submitter — open relay, fixed), validation
   + rate limit + honeypot (`Website` field). Contacts stay write-only, as
@@ -84,6 +84,66 @@ Phase 3B: activation/set-password/email + contact sendEmail.
 Local activation test: sign in as admin → New customer, leave password
 blank → open newest `backend/.mail-preview/*.json`, copy the link → set
 password in a private/incognito window → sign in as that customer.
+
+Phase 3C: public signup + anonymous website token + FeatureEndpointMap
+enforcement.
+
+- **Signup**: `/signup` page (linked from sign-in) + `POST /auth/signup`
+  (old path, old `200 true` response). Creates an **Active** customer
+  immediately with the exact old record shape — Roles
+  `["annonymous", "customer", "appuser"]` (spelling as in the data),
+  chosen password bcrypt-hashed, `RolesAllowedToRead/Update/Write`
+  `["admin"]` — so the new customer signs in straight away; no activation
+  email (that flow stays for admin-created accounts without a password).
+  Payload `Roles`/`Active`/permissions/`_id`/finance fields are ignored
+  (allow-listed profile fields only, no role escalation), password
+  minimum 8 (old DTO said 6), email stored lowercase with
+  case-insensitive duplicate check and login. Duplicate email still
+  answers `409 "Email already exists"` exactly like the old signup and
+  admin createCustomer — note this does reveal that an email is
+  registered; kept for contract compatibility, change only with client
+  agreement. Rate limit (30/15 min/IP) + honeypot (`Website` field).
+- **Anonymous website token**: `POST /auth/token` with
+  `{ GrantType: "authenticate_site" }` (old path/body) returns
+  `{ login_token, expires_in }` — payload only
+  `{ Roles: ["annonymous"] }`, 15-minute expiry
+  (`ANONYMOUS_TOKEN_EXPIRES_SECONDS`), **no refresh token** (the old one
+  was refreshable like a session yet every guarded endpoint 401'd on the
+  missing user; it can never be upgraded into an account session).
+  Rate-limited issuance (60/15 min/IP). Scope:
+
+  | Endpoint | Anonymous token |
+  |---|---|
+  | `POST /business/sendEmail` (contact form) | **allowed** (validation + rate limit + honeypot still apply) |
+  | `POST /auth/signup`, `POST /auth/token`, `POST /auth/setPassword` | public already, token not needed |
+  | `/auth/me`, `/user/*`, `/storage/*` (profile, users, documents, admin) | **403 denied** |
+  | `POST /auth/refresh` | 401 — cannot become a user token |
+  | no token on `sendEmail` | 401 as before |
+
+- **FeatureEndpointMap enforcement**: an extra layer over the existing
+  role/ownership guards, reading the existing `featureendpointmaps`
+  collection **read-only** (no row is created/changed/deleted; no DB
+  structure change). Each protected route declares a canonical key
+  (e.g. `user/get`); a map row matches case-insensitively, ignoring a
+  trailing `/:param` in the stored value, and query strings never break
+  matching (both were old-system bugs). Rules: rows present for a route
+  are authoritative — a role with no row gets 403 even if the handler
+  guard would allow it — plus three documented supplements where the
+  seeded map contradicts approved rebuild behaviour
+  (`user/getbyid` + `user/update`: customer/appuser self-access from
+  Phase 2; `business/sendemail`: customer/appuser/annonymous contact
+  form from 3B/3C). No row for a route = code fallback table mirroring
+  the current guards (`auth/me`, `user/resendactivation`,
+  `storage/getfilesbyuser`, `storage/deletefile`, `/user/:id` aliases),
+  so nobody must insert rows into the client collection. Unknown route
+  = denied (fail closed). Toggle: `FEATURE_MAP_ENFORCE` — default ON;
+  set `false` to disable this layer instantly (role/ownership guards
+  still protect every route). **Before production: confirm the
+  client's real map rows** — they may differ from this local 10-row seed
+  (especially `storage/* -> appuser`, which both seeded accounts carry,
+  and `business/sendEmail -> admin`); if their rows restrict a route
+  the portal needs, either the rows or the supplement/fallback tables
+  must be agreed with the client first.
 
 Tests (backend + local Mongo running): `cd backend && npm test`
 Frontend checks: `cd frontend && npm run lint && npm run typecheck && npm run build`

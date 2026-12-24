@@ -6,7 +6,8 @@ import { mkdir, rename, rmdir, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FileInfo, User } from "../models/index.js";
-import { requireAuth } from "../middleware/auth.js";
+import { requireUserAuth } from "../middleware/auth.js";
+import { featureMap } from "../lib/featureMap.js";
 
 // Phase 2: documents on the EXISTING `fileinfos` collection.
 // Old layout preserved: <storage root>/<guid>/<original filename>, metadata
@@ -14,7 +15,10 @@ import { requireAuth } from "../middleware/auth.js";
 // guarded (old download/delete/by-user guards were commented out).
 
 export const storageRouter = Router();
-storageRouter.use(requireAuth);
+// Real accounts only: the anonymous website token is denied here (403).
+// Each route then passes the FeatureEndpointMap layer (lib/featureMap.ts)
+// before its own ownership guard runs.
+storageRouter.use(requireUserAuth);
 
 const isAdmin = (req: Request) => (req.auth?.Roles || []).includes("admin");
 
@@ -88,7 +92,8 @@ function uploadMiddleware(req: Request, res: Response, next: NextFunction) {
 function canAccess(req: Request, file: any): boolean {
   if (isAdmin(req)) return true;
   const ids: string[] = Array.isArray(file?.IdsAllowedToRead) ? file.IdsAllowedToRead : [];
-  return ids.includes(req.auth!.UserId);
+  const userId = req.auth?.UserId;
+  return !!userId && ids.includes(userId);
 }
 
 function fileItem(file: any) {
@@ -153,7 +158,7 @@ async function listFiles(req: Request, res: Response, forcedUserId?: string) {
 
 // POST /storage/uploadFile (multipart: file + customerId)
 // Admin uploads for any customer; a customer can only upload for themselves.
-storageRouter.post("/uploadFile", uploadMiddleware, async (req: Request, res: Response) => {
+storageRouter.post("/uploadFile", featureMap("storage/uploadfile"), uploadMiddleware, async (req: Request, res: Response) => {
   const tmpPath = (req as any).file?.path as string | undefined;
   const cleanupTmp = async () => {
     if (tmpPath) await unlink(tmpPath).catch(() => undefined);
@@ -207,8 +212,8 @@ storageRouter.post("/uploadFile", uploadMiddleware, async (req: Request, res: Re
   }
 });
 
-storageRouter.get("/getFiles", (req, res) => listFiles(req, res));
-storageRouter.get("/getFilesByUser/:userId", (req, res) =>
+storageRouter.get("/getFiles", featureMap("storage/getfiles"), (req, res) => listFiles(req, res));
+storageRouter.get("/getFilesByUser/:userId", featureMap("storage/getfilesbyuser"), (req, res) =>
   listFiles(req, res, String(req.params.userId)),
 );
 
@@ -226,7 +231,7 @@ function resolveDiskPath(file: any): string | null {
 }
 
 // GET /storage/getFile/:fileId — guarded download (old guard was commented out).
-storageRouter.get("/getFile/:fileId", async (req: Request, res: Response) => {
+storageRouter.get("/getFile/:fileId", featureMap("storage/getfile"), async (req: Request, res: Response) => {
   const file: any = await FileInfo.findOne({ _id: String(req.params.fileId) }).lean();
   if (!file || !canAccess(req, file)) {
     return res.status(404).json({ message: "File not found" });
@@ -263,5 +268,5 @@ async function deleteFile(req: Request, res: Response) {
 }
 
 // Old GET delete path kept + REST DELETE alias; both guarded.
-storageRouter.get("/deleteFile/:fileId", deleteFile);
-storageRouter.delete("/deleteFile/:fileId", deleteFile);
+storageRouter.get("/deleteFile/:fileId", featureMap("storage/deletefile"), deleteFile);
+storageRouter.delete("/deleteFile/:fileId", featureMap("storage/deletefile"), deleteFile);

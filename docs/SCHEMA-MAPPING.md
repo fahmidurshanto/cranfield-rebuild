@@ -68,8 +68,16 @@ Old login writes one row per successful login; new backend keeps that behavior.
 `_id: string`, `FeatureId: string`, `FeatureName: string`,
 `APIToAccess: string`, `RoleName: string`, timestamps.
 Old JWT strategy checked, per request, that one of the token roles has a row whose
-`APIToAccess` matches the route. Phase 1 guard authenticates the JWT; re-applying
-this endpoint-map check is a later-phase decision (data is preserved either way).
+`APIToAccess` matches a regex built from the full URL (query string broke
+matching; `:param` rows never matched). Phase 3C enforces the map as an
+extra layer over role/ownership guards with fixed matching (canonical
+route key, case-insensitive, trailing `/:param` in stored value ignored),
+map rows authoritative + three documented supplements
+(`user/getbyid`, `user/update`, `business/sendemail`), code fallback
+table for routes with no row, fail-closed unknown routes, and
+`FEATURE_MAP_ENFORCE` toggle (default on). Collection is read-only;
+confirm the client's production rows before enabling there — they may
+differ from the local 10-row seed.
 
 ## Auth flow (old -> new)
 
@@ -97,8 +105,12 @@ this endpoint-map check is a later-phase decision (data is preserved either way)
   setPassword), activation email via SMTP env or local `.mail-preview/`
   files, setPassword consumes the token once, sets bcrypt hash +
   `Active=true`. Resend invalidates the previous token.
-- Anonymous token: old login service could mint `Roles: ["annonymous"]` tokens.
-  Not reproduced in Phase 1 (flagged unknown: confirm if any public page needs it).
+- Anonymous token: old `POST /auth/token {GrantType:"authenticate_site"}`
+  minted `{Roles:["annonymous"]}` + a refresh token, but guarded endpoints
+  then 401'd (user lookup on missing UserId). Phase 3C reproduces the
+  payload/path scoped: 15-minute expiry, no refresh token, accepted only
+  on `POST /business/sendEmail`, 403 on `/auth/me`, `/user/*`, `/storage/*`.
+  Still confirm with the client whether the public website uses it.
 - Inactive customer: old login rejected `customer` role users with `Active=false`.
   New backend keeps the rejection but returns the same generic
   `Incorrect email or password` message for unknown email / wrong password /
@@ -116,13 +128,13 @@ this endpoint-map check is a later-phase decision (data is preserved either way)
 | `POST /auth/token` | same + `POST /auth/login` alias | 1 done |
 | `POST /auth/refresh` | same (in-memory locally) | 1 done |
 | — | `GET /auth/me` (guarded, current user) | 1 done |
-| `POST /auth/signup` | same path planned | later |
+| `POST /auth/signup` | same path/body, `200 true`; Active customer, Roles `[annonymous, customer, appuser]`, escalation fields ignored, min password 8, duplicate 409, rate limit + honeypot; `/signup` page | 3C done |
 | `POST /auth/setPassword` | same path/body (`token` alias), rate-limited, generic errors | 3B done |
 | — | `POST /user/resendActivation` (+ `/:id/` alias), admin, pending only | 3B done |
 | `POST /auth/getloginlog` | same path planned, guarded | later |
 | `GET /user/get`, `GET /user/getById/:id`, `POST /user/getByEmail`, `POST /user/createCustomer`, `POST /user/update`, `POST /user/delete` | same paths (+ PUT/PATCH update, DELETE /user/:id aliases), all guarded; admin full, customer self-only, no role/permission escalation, password hash never returned | 2 done |
 | `POST /storage/uploadFile`, `GET /storage/getFiles`, `GET /storage/getFilesByUser/:userId`, `GET /storage/getFile/:fileId`, `GET /storage/deleteFile/:fileId` | same paths (+ DELETE alias), all guarded; ownership via existing `IdsAllowedToRead`, customer own files only | 2 done |
-| `POST /business/sendEmail` | same path, authenticated (old: admin-only map; now any valid token so the 3C anonymous website token can use it, unauthenticated still 401), exact old `Contact` fields saved first, mail to `CONTACT_RECIPIENT_EMAIL` (old mailed the submitter — fixed), Reply-To = submitter, validation/rate-limit/honeypot, contacts write-only as before | 3B done |
+| `POST /business/sendEmail` | same path, authenticated (old: admin-only map; now any valid token incl. the 3C anonymous website token, unauthenticated still 401), exact old `Contact` fields saved first, mail to `CONTACT_RECIPIENT_EMAIL` (old mailed the submitter — fixed), Reply-To = submitter, validation/rate-limit/honeypot, contacts write-only as before | 3B done |
 
 ## Upload layout (old, preserved in Phase 2)
 

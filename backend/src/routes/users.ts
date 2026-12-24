@@ -1,7 +1,8 @@
 import { Router, type Request, type Response } from "express";
 import bcrypt from "bcryptjs";
 import { User } from "../models/index.js";
-import { requireAuth } from "../middleware/auth.js";
+import { requireUserAuth } from "../middleware/auth.js";
+import { featureMap } from "../lib/featureMap.js";
 import { newId } from "../lib/tokens.js";
 import {
   activationTtlSeconds,
@@ -17,7 +18,10 @@ import { rateLimit } from "../lib/rateLimit.js";
 // password hash is never returned and never overwritten by blank/plaintext.
 
 export const userRouter = Router();
-userRouter.use(requireAuth);
+// Real accounts only: the anonymous website token is denied here (403).
+// Each route then passes the FeatureEndpointMap layer (lib/featureMap.ts)
+// before its own admin/ownership guard runs.
+userRouter.use(requireUserAuth);
 
 const isAdmin = (req: Request) => (req.auth?.Roles || []).includes("admin");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -99,7 +103,7 @@ async function findUser(id: string) {
 }
 
 // GET /user/get — admin only, customers only (old behaviour), searchable.
-userRouter.get("/get", async (req: Request, res: Response) => {
+userRouter.get("/get", featureMap("user/get"), async (req: Request, res: Response) => {
   if (!isAdmin(req)) return res.status(403).json({ message: "Forbidden" });
   const { size, skip } = paging(req);
   const keyword = String(req.query.keyword || "").trim();
@@ -119,7 +123,7 @@ userRouter.get("/get", async (req: Request, res: Response) => {
 });
 
 // GET /user/getById/:id — admin any, customer only self (old guard was commented out).
-userRouter.get("/getById/:id", async (req: Request, res: Response) => {
+userRouter.get("/getById/:id", featureMap("user/getbyid"), async (req: Request, res: Response) => {
   const id = String(req.params.id);
   if (!isAdmin(req) && req.auth!.UserId !== id) {
     return res.status(403).json({ message: "Forbidden" });
@@ -130,7 +134,7 @@ userRouter.get("/getById/:id", async (req: Request, res: Response) => {
 });
 
 // POST /user/getByEmail — admin only.
-userRouter.post("/getByEmail", async (req: Request, res: Response) => {
+userRouter.post("/getByEmail", featureMap("user/getbyemail"), async (req: Request, res: Response) => {
   if (!isAdmin(req)) return res.status(403).json({ message: "Forbidden" });
   const email = String(req.body?.Email || "").trim();
   if (!EMAIL_RE.test(email)) return res.status(400).json({ message: "Please enter correct email" });
@@ -148,7 +152,7 @@ userRouter.post("/getByEmail", async (req: Request, res: Response) => {
 // link is sent (preview file locally, SMTP in production). The token itself
 // is stored hashed in the activation store (memory/Redis), never on the
 // user row, so no DB field is added or changed.
-userRouter.post("/createCustomer", async (req: Request, res: Response) => {
+userRouter.post("/createCustomer", featureMap("user/createcustomer"), async (req: Request, res: Response) => {
   if (!isAdmin(req)) return res.status(403).json({ message: "Forbidden" });
   const body = req.body || {};
   const FirstName = String(body.FirstName || "").trim();
@@ -267,8 +271,8 @@ async function resendActivation(req: Request, res: Response) {
   });
 }
 
-userRouter.post("/resendActivation", resendLimit, resendActivation);
-userRouter.post("/:id/resendActivation", resendLimit, resendActivation);
+userRouter.post("/resendActivation", featureMap("user/resendactivation"), resendLimit, resendActivation);
+userRouter.post("/:id/resendActivation", featureMap("user/resendactivation"), resendLimit, resendActivation);
 
 
 // Phase 3A: embedded Property lists (FinancialSummaryList, ServiceAnalysisList,
@@ -459,11 +463,11 @@ async function updateUser(req: Request, res: Response) {
 }
 
 // Old path + REST aliases.
-userRouter.post("/update", updateUser);
-userRouter.put("/update", updateUser);
-userRouter.patch("/update", updateUser);
-userRouter.put("/:id", updateUser);
-userRouter.patch("/:id", updateUser);
+userRouter.post("/update", featureMap("user/update"), updateUser);
+userRouter.put("/update", featureMap("user/update"), updateUser);
+userRouter.patch("/update", featureMap("user/update"), updateUser);
+userRouter.put("/:id", featureMap("user/update"), updateUser);
+userRouter.patch("/:id", featureMap("user/update"), updateUser);
 
 async function deleteUser(req: Request, res: Response) {
   if (!isAdmin(req)) return res.status(403).json({ message: "Forbidden" });
@@ -481,5 +485,5 @@ async function deleteUser(req: Request, res: Response) {
   return res.json({ IsSuccess: true, Data: { ItemId: id, Deleted: true } });
 }
 
-userRouter.post("/delete", deleteUser);
-userRouter.delete("/:id", deleteUser);
+userRouter.post("/delete", featureMap("user/delete"), deleteUser);
+userRouter.delete("/:id", featureMap("user/delete"), deleteUser);
