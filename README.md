@@ -37,7 +37,15 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3100 — local demo login `admin@local.test` / `Admin@12345`
-(fake local account only).
+Open http://localhost:3100 — local demo logins (fake local accounts only):
 
-Tests (backend running): `cd backend && npm test`
+- Admin: `admin@local.test` / `Admin@12345`
+- Customer: `customer@local.test` / `Customer@12345`
+
+Phase 2 portal: admin Users list/search/create, customer detail/edit
+(embedded trust lists read-only, preserved on save), Documents
+upload/list/download/delete with per-customer ownership. Customer sees
+My profile + own documents only.
+
+Tests (backend + local Mongo running): `cd backend && npm test`
+Frontend checks: `cd frontend && npm run lint && npm run typecheck && npm run build`

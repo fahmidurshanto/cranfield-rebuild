@@ -111,11 +111,11 @@ this endpoint-map check is a later-phase decision (data is preserved either way)
 | `POST /auth/signup` | same path planned | later |
 | `POST /auth/setPassword` | same path planned | later |
 | `POST /auth/getloginlog` | same path planned, guarded | later |
-| `GET /user/get`, `GET /user/getById/:id`, `POST /user/getByEmail`, `POST /user/createCustomer`, `POST /user/update`, `POST /user/delete` | same paths planned, all guarded | later |
-| `POST /storage/uploadFile`, `GET /storage/getFiles`, `GET /storage/getFilesByUser/:userId`, `GET /storage/getFile/:fileId`, `GET /storage/deleteFile/:fileId` | same paths planned, all guarded | later |
+| `GET /user/get`, `GET /user/getById/:id`, `POST /user/getByEmail`, `POST /user/createCustomer`, `POST /user/update`, `POST /user/delete` | same paths (+ PUT/PATCH update, DELETE /user/:id aliases), all guarded; admin full, customer self-only, no role/permission escalation, password hash never returned | 2 done |
+| `POST /storage/uploadFile`, `GET /storage/getFiles`, `GET /storage/getFilesByUser/:userId`, `GET /storage/getFile/:fileId`, `GET /storage/deleteFile/:fileId` | same paths (+ DELETE alias), all guarded; ownership via existing `IdsAllowedToRead`, customer own files only | 2 done |
 | `POST /business/sendEmail` | same path planned, guarded, SMTP env | later |
 
-## Upload layout (old, to preserve later)
+## Upload layout (old, preserved in Phase 2)
 
 Multer disk storage under env `SRORAGE_LOCATION` (variable name spelling as-is in
 old code) + `<uuid>/` subfolder, original filename kept. `FileInfo.FileLocation`
@@ -141,3 +141,11 @@ production system were not modified.
 - Redis in production (refresh/activation) — new backend needs its own config;
   old hard-coded Redis credentials must be rotated, never reused.
 - SMTP credentials for `business/sendEmail` (rotate; do not reuse ZIP values).
+
+Phase 2 upload rules: 10 MB max; PDF, image (png/jpg/jpeg/webp/gif), Office
+(doc/docx/xls/xlsx), txt and csv only; original filename kept after stripping
+any client-supplied path; downloads are attachments with `nosniff`; stored
+paths must resolve inside the configured storage root. Local default root is
+`backend/uploads` (git-ignored); `SRORAGE_LOCATION`/`UPLOAD_DIR` override it.
+Deleting a document removes metadata + disk file + its empty guid folder.
+Deleting a user does not cascade-delete documents (old behaviour).

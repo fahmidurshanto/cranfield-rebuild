@@ -71,7 +71,7 @@ export default function LoginPage() {
           {busy ? "Signing in…" : "Sign in"}
         </button>
         <p className="mt-4 text-center text-xs text-slate-400">
-          Local demo: admin@local.test / Admin@12345
+          Local demo: admin@local.test / Admin@12345 · customer@local.test / Customer@12345
         </p>
       </form>
     </main>
