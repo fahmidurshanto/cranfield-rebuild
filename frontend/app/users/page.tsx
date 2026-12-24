@@ -2,28 +2,72 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import Shell from "@/components/Shell";
+import AppShell from "@/components/layout/AppShell";
 import { getUser } from "@/lib/auth";
+import { apiFetch, type ApiEnvelope, type UserRecord } from "@/lib/api";
 import {
-  apiFetch, ghostBtn, inputClass, labelClass, primaryBtn, type ApiEnvelope, type UserRecord,
-} from "@/lib/api";
+  Alert,
+  Avatar,
+  Button,
+  ButtonLink,
+  Card,
+  Checkbox,
+  EmptyState,
+  Field,
+  IconFolder,
+  IconPlus,
+  IconSearch,
+  IconUser,
+  IconUsers,
+  IconX,
+  Input,
+  Modal,
+  PageHeader,
+  RoleBadges,
+  StatusBadge,
+  TableSkeleton,
+  TableWrap,
+  Td,
+  Th,
+  Thead,
+  Tr,
+  useToast,
+} from "@/components/ui";
 
 const emptyForm = {
-  FirstName: "", LastName: "", DisplayName: "", Email: "", Phone: "",
-  NameOfCompany: "", Password: "", Active: true,
+  FirstName: "",
+  LastName: "",
+  DisplayName: "",
+  Email: "",
+  Phone: "",
+  NameOfCompany: "",
+  Password: "",
+  Active: true,
 };
+
+const CREATE_FIELDS = [
+  ["FirstName", "First name", "text", true],
+  ["LastName", "Last name", "text", true],
+  ["DisplayName", "Display name (optional)", "text", false],
+  ["Email", "Email", "email", true],
+  ["Phone", "Phone", "tel", false],
+  ["NameOfCompany", "Company", "text", false],
+  ["Password", "Initial password (optional, min 8)", "password", false],
+] as const;
 
 export default function UsersPage() {
   const me = getUser();
   const isAdmin = (me?.Roles || []).includes("admin");
+  const { toast } = useToast();
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [keyword, setKeyword] = useState("");
+  const [appliedKeyword, setAppliedKeyword] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const fetchUsers = useCallback(async (kw: string) => {
@@ -33,47 +77,62 @@ export default function UsersPage() {
     return { users: data.Data || [], total: data.TotalCount ?? (data.Data || []).length };
   }, []);
 
-  const load = useCallback((kw: string) => {
-    setLoading(true);
-    setError("");
-    return fetchUsers(kw)
-      .then(({ users, total }) => { setUsers(users); setTotal(total); })
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load users"))
-      .finally(() => setLoading(false));
-  }, [fetchUsers]);
+  const load = useCallback(
+    (kw: string) => {
+      setLoading(true);
+      setError("");
+      setAppliedKeyword(kw.trim());
+      return fetchUsers(kw)
+        .then(({ users: rows, total: count }) => {
+          setUsers(rows);
+          setTotal(count);
+        })
+        .catch((err) => setError(err instanceof Error ? err.message : "Failed to load customers"))
+        .finally(() => setLoading(false));
+    },
+    [fetchUsers],
+  );
 
   useEffect(() => {
     if (!isAdmin) return;
     let cancelled = false;
     fetchUsers("")
-      .then(({ users, total }) => {
+      .then(({ users: rows, total: count }) => {
         if (cancelled) return;
-        setUsers(users);
-        setTotal(total);
+        setUsers(rows);
+        setTotal(count);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load users");
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to load customers");
+        }
       })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [isAdmin, fetchUsers]);
 
   async function createCustomer(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError("");
-    setNotice("");
+    setFormError("");
     try {
       const payload: Record<string, unknown> = { ...form };
       if (!payload.Password) delete payload.Password;
       if (!payload.DisplayName) delete payload.DisplayName;
-      const data = await apiFetch<ApiEnvelope<UserRecord>>("/user/createCustomer", { method: "POST", body: payload });
-      setNotice(`Customer created: ${data.Data.DisplayName} (${data.Data.Email})`);
+      const data = await apiFetch<ApiEnvelope<UserRecord>>("/user/createCustomer", {
+        method: "POST",
+        body: payload,
+      });
+      toast("success", `Customer created: ${data.Data.DisplayName} (${data.Data.Email})`);
       setForm(emptyForm);
       setShowCreate(false);
       await load(keyword);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Create failed");
+      setFormError(err instanceof Error ? err.message : "Create failed");
     } finally {
       setBusy(false);
     }
@@ -81,147 +140,226 @@ export default function UsersPage() {
 
   if (!isAdmin) {
     return (
-      <Shell title="Users">
-        <section className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-600">
-          <p className="font-semibold text-slate-900">Admins only</p>
-          <p className="mt-2">
-            Customer accounts can view their own profile and documents.
-          </p>
-          <div className="mt-4 flex gap-3">
-            {me?.id && (
-              <Link href={`/users/${me.id}`} className={primaryBtn}>My profile</Link>
-            )}
-            <Link href="/documents" className={ghostBtn}>My documents</Link>
-          </div>
-        </section>
-      </Shell>
+      <AppShell>
+        <div className="stagger space-y-6">
+          <PageHeader eyebrow="Customers" title="Customers" />
+          <Card>
+            <EmptyState
+              icon={<IconUsers className="h-7 w-7" />}
+              title="Administrators only"
+              description="Customer accounts can view their own profile and documents."
+              action={
+                <div className="flex flex-wrap justify-center gap-2.5">
+                  {me?.id && (
+                    <ButtonLink href={`/users/${me.id}`}>
+                      <IconUser className="h-4.5 w-4.5" /> My profile
+                    </ButtonLink>
+                  )}
+                  <ButtonLink href="/documents" variant="secondary">
+                    <IconFolder className="h-4.5 w-4.5" /> My documents
+                  </ButtonLink>
+                </div>
+              }
+            />
+          </Card>
+        </div>
+      </AppShell>
     );
   }
 
   return (
-    <Shell title="Users">
-      <div className="flex flex-wrap items-center gap-3">
-        <form
-          className="flex flex-1 gap-2"
-          onSubmit={(e) => { e.preventDefault(); void load(keyword); }}
-        >
-          <input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Search name, email, phone or company…"
-            className="w-full max-w-md rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-          />
-          <button type="submit" className={ghostBtn}>Search</button>
-          {keyword && (
-            <button
-              type="button"
-              className={ghostBtn}
-              onClick={() => { setKeyword(""); void load(""); }}
+    <AppShell>
+      <div className="stagger space-y-6">
+        <PageHeader
+          eyebrow="Customers"
+          title="Customers"
+          description="Customer accounts on the existing user records — same fields, same roles."
+          actions={
+            <Button onClick={() => setShowCreate(true)}>
+              <IconPlus className="h-4.5 w-4.5" /> New customer
+            </Button>
+          }
+        />
+
+        {error && <Alert>{error}</Alert>}
+
+        <Card className="overflow-hidden">
+          <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+            <form
+              className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void load(keyword);
+              }}
             >
-              Clear
-            </button>
+              <div className="relative min-w-56 flex-1 sm:max-w-md">
+                <IconSearch className="pointer-events-none absolute top-1/2 left-3.5 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
+                <Input
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  placeholder="Search name, email, phone or company…"
+                  aria-label="Search customers"
+                  className="pl-10"
+                />
+                {keyword && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setKeyword("");
+                      void load("");
+                    }}
+                    className="absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <IconX className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+              <Button type="submit" variant="secondary" loading={loading && appliedKeyword !== ""}>
+                Search
+              </Button>
+            </form>
+            <p className="hidden text-sm font-medium text-slate-500 sm:block" aria-live="polite">
+              {loading
+                ? "Loading customers…"
+                : `${total} customer${total === 1 ? "" : "s"}${appliedKeyword ? ` for “${appliedKeyword}”` : ""}`}
+            </p>
+          </div>
+
+          {loading ? (
+            <TableSkeleton rows={5} cols={5} />
+          ) : users.length === 0 ? (
+            <EmptyState
+              icon={<IconUsers className="h-7 w-7" />}
+              title={appliedKeyword ? "No customers match your search" : "No customers yet"}
+              description={
+                appliedKeyword
+                  ? `Nothing found for “${appliedKeyword}”. Try a different name, email or company.`
+                  : "Create the first customer account to get started."
+              }
+              action={
+                appliedKeyword ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setKeyword("");
+                      void load("");
+                    }}
+                  >
+                    Clear search
+                  </Button>
+                ) : (
+                  <Button onClick={() => setShowCreate(true)}>
+                    <IconPlus className="h-4.5 w-4.5" /> New customer
+                  </Button>
+                )
+              }
+            />
+          ) : (
+            <TableWrap tableClassName="min-w-[348px] md:min-w-[640px]">
+              <Thead>
+                <Th>Customer</Th>
+                <Th className="hidden md:table-cell">Phone</Th>
+                <Th className="hidden lg:table-cell">Company</Th>
+                <Th className="hidden sm:table-cell">Role</Th>
+                <Th>Status</Th>
+                <Th className="hidden text-right sm:table-cell">
+                  <span className="sr-only">Open</span>
+                </Th>
+              </Thead>
+              <tbody>
+                {users.map((u) => {
+                  const name =
+                    u.DisplayName || `${u.FirstName || ""} ${u.LastName || ""}`.trim() || "Customer";
+                  return (
+                    <Tr key={u.ItemId} className="group">
+                      <Td>
+                        <Link href={`/users/${u.ItemId}`} className="flex items-center gap-3.5">
+                          <Avatar name={name} email={u.Email} />
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold text-navy-950 transition-colors group-hover:text-navy-600">
+                              {name}
+                            </span>
+                            <span className="block truncate text-[13px] text-slate-500">
+                              {u.Email || "—"}
+                            </span>
+                          </span>
+                        </Link>
+                      </Td>
+                      <Td className="hidden text-slate-600 md:table-cell">{u.Phone || "—"}</Td>
+                      <Td className="hidden max-w-48 truncate text-slate-600 lg:table-cell">
+                        {u.NameOfCompany || "—"}
+                      </Td>
+                      <Td className="hidden sm:table-cell">
+                        <RoleBadges roles={u.Roles} />
+                      </Td>
+                      <Td>
+                        <StatusBadge active={u.Active} />
+                      </Td>
+                      <Td className="hidden text-right sm:table-cell">
+                        <Link
+                          href={`/users/${u.ItemId}`}
+                          aria-label={`Open ${name}`}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 transition-all duration-200 group-hover:bg-navy-50 group-hover:text-navy-700"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4.5 w-4.5" aria-hidden="true">
+                            <path d="m9 6 6 6-6 6" />
+                          </svg>
+                        </Link>
+                      </Td>
+                    </Tr>
+                  );
+                })}
+              </tbody>
+            </TableWrap>
           )}
-        </form>
-        <button type="button" className={primaryBtn} onClick={() => setShowCreate((v) => !v)}>
-          {showCreate ? "Close" : "New customer"}
-        </button>
+        </Card>
       </div>
 
-      {error && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      {notice && <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
-
-      {showCreate && (
-        <form onSubmit={createCustomer} className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
-          <h2 className="font-semibold">Create customer</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Stored in the existing users collection with the same fields and roles as before.
-            Leave password blank to let the customer set it through activation later.
-          </p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(
-              [
-                ["FirstName", "First name", "text", true],
-                ["LastName", "Last name", "text", true],
-                ["DisplayName", "Display name (optional)", "text", false],
-                ["Email", "Email", "email", true],
-                ["Phone", "Phone", "tel", false],
-                ["NameOfCompany", "Company", "text", false],
-                ["Password", "Initial password (optional, min 8)", "password", false],
-              ] as const
-            ).map(([key, label, type, required]) => (
-              <div key={key}>
-                <label className={labelClass} htmlFor={`create-${key}`}>{label}</label>
-                <input
+      <Modal
+        open={showCreate}
+        onClose={() => !busy && setShowCreate(false)}
+        title="Create customer"
+        description="Stored in the existing users collection with the same fields and roles as before. Leave the password blank to let the customer set it through activation later."
+        wide
+      >
+        <form onSubmit={createCustomer} className="space-y-5">
+          {formError && <Alert>{formError}</Alert>}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {CREATE_FIELDS.map(([key, label, type, required]) => (
+              <Field
+                key={key}
+                label={label}
+                htmlFor={`create-${key}`}
+                className={key === "Password" ? "sm:col-span-2" : undefined}
+              >
+                <Input
                   id={`create-${key}`}
                   type={type}
                   required={required}
+                  autoComplete={key === "Password" ? "new-password" : key === "Email" ? "email" : undefined}
                   value={String(form[key])}
                   onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                  className={inputClass}
                 />
-              </div>
+              </Field>
             ))}
-            <label className="flex items-center gap-2 pt-7 text-sm font-medium text-slate-700">
-              <input
-                type="checkbox"
-                checked={form.Active}
-                onChange={(e) => setForm({ ...form, Active: e.target.checked })}
-                className="h-4 w-4"
-              />
-              Active (can sign in)
-            </label>
           </div>
-          <button type="submit" disabled={busy} className={`${primaryBtn} mt-5`}>
-            {busy ? "Creating…" : "Create customer"}
-          </button>
+          <Checkbox
+            label="Active — customer can sign in"
+            checked={form.Active}
+            onChange={(e) => setForm({ ...form, Active: e.target.checked })}
+          />
+          <div className="flex flex-col-reverse gap-2.5 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={() => setShowCreate(false)} disabled={busy}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={busy}>
+              {!busy && <IconPlus className="h-4.5 w-4.5" />}
+              {busy ? "Creating…" : "Create customer"}
+            </Button>
+          </div>
         </form>
-      )}
-
-      <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="border-b border-slate-200 px-5 py-3 text-sm text-slate-500">
-          {loading ? "Loading customers…" : `${total} customer${total === 1 ? "" : "s"}`}
-        </div>
-        {!loading && users.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-slate-500">
-            No customers found{keyword ? ` for “${keyword}”` : ""}.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-5 py-3 font-semibold">Name</th>
-                  <th className="px-5 py-3 font-semibold">Email</th>
-                  <th className="px-5 py-3 font-semibold">Phone</th>
-                  <th className="px-5 py-3 font-semibold">Company</th>
-                  <th className="px-5 py-3 font-semibold">Roles</th>
-                  <th className="px-5 py-3 font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {users.map((u) => (
-                  <tr key={u.ItemId} className="hover:bg-slate-50">
-                    <td className="px-5 py-3">
-                      <Link href={`/users/${u.ItemId}`} className="font-semibold text-blue-700 hover:underline">
-                        {u.DisplayName || `${u.FirstName || ""} ${u.LastName || ""}`.trim() || "—"}
-                      </Link>
-                    </td>
-                    <td className="px-5 py-3 text-slate-600">{u.Email || "—"}</td>
-                    <td className="px-5 py-3 text-slate-600">{u.Phone || "—"}</td>
-                    <td className="px-5 py-3 text-slate-600">{u.NameOfCompany || "—"}</td>
-                    <td className="px-5 py-3 text-slate-600">{(u.Roles || []).join(", ") || "—"}</td>
-                    <td className="px-5 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${u.Active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
-                        {u.Active ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    </Shell>
+      </Modal>
+    </AppShell>
   );
 }
