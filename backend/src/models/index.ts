@@ -1,0 +1,123 @@
+import mongoose, { Schema } from "mongoose";
+
+// Existing database structure must not be hampered:
+// - exact old collection names
+// - exact old field names (including original spellings)
+// - strict:false so existing/unknown fields survive a save
+// - autoIndex:false so this app never creates or changes indexes
+mongoose.set("autoIndex", false);
+
+const rootFields = {
+  _id: { type: String },
+  RolesAllowedToRead: { type: [String] },
+  RolesAllowedToWrite: { type: [String] },
+  RolesAllowedToUpdate: { type: [String] },
+  RolesAllowedToDelete: { type: [String] },
+  IdsAllowedToRead: { type: [String] },
+  IdsAllowedToWrite: { type: [String] },
+  IdsAllowedToUpdate: { type: [String] },
+  IdsAllowedToDelete: { type: [String] },
+};
+
+const propertySchema = new Schema(
+  {
+    FieldName: { type: String },
+    FieldAmount: { type: String },
+    IsActive: { type: Boolean },
+  },
+  { strict: false, autoIndex: false },
+);
+
+const userSchema = new Schema(
+  {
+    ...rootFields,
+    FirstName: String,
+    LastName: String,
+    DisplayName: String,
+    Email: String,
+    Phone: String,
+    Password: String,
+    ActivationId: String,
+    ActivationIdExpiry: Date,
+    Active: Boolean,
+    Roles: { type: [String] },
+    DateOfBirth: Date,
+    NRIC: String,
+    NameOfCompany: String,
+    CBC: String,
+    Finance: Number,
+    OrientalTravel: String,
+    VivaLeConciergeClub: String,
+    Nixdax: String,
+    CapitalGainTax: String,
+    Cessation: String,
+    StampFees: String,
+    AntiMoneyLaundering: String,
+    Abritration: String,
+    SecurityDeposit: String,
+    OffStoreFees: String,
+    ReleaseForm: String,
+    Address: String,
+    Nationality: String,
+    ConveyanceFee: String,
+    AuditingReport: String,
+    FinancialSummaryList: { type: [propertySchema], default: [] },
+    ServiceAnalysisList: { type: [propertySchema], default: [] },
+    PrimaryEntityList: { type: [propertySchema], default: [] },
+    ThirdPartyEntityList: { type: [propertySchema], default: [] },
+  },
+  { strict: false, autoIndex: false, timestamps: true, collection: "users" },
+);
+
+const fileInfoSchema = new Schema(
+  {
+    ...rootFields,
+    FileName: String,
+    FileLocation: String,
+    FileSize: Number,
+  },
+  { strict: false, autoIndex: false, timestamps: true, collection: "fileinfos" },
+);
+
+const contactSchema = new Schema(
+  {
+    ...rootFields,
+    Name: String,
+    Email: String,
+    Phone: String,
+    Subject: String,
+    Message: String,
+    CompanyName: String,
+  },
+  { strict: false, autoIndex: false, timestamps: true, collection: "contacts" },
+);
+
+const userLoginLogSchema = new Schema(
+  {
+    ...rootFields,
+    UserId: String,
+    DisplayName: String,
+    LoginTime: Date,
+  },
+  { strict: false, autoIndex: false, timestamps: true, collection: "userloginlogs" },
+);
+
+const featureEndpointMapSchema = new Schema(
+  {
+    _id: { type: String },
+    FeatureId: String,
+    FeatureName: String,
+    APIToAccess: String,
+    RoleName: String,
+  },
+  { strict: false, autoIndex: false, timestamps: true, collection: "featureendpointmaps" },
+);
+
+export const User = mongoose.models.User || mongoose.model("User", userSchema);
+export const FileInfo = mongoose.models.FileInfo || mongoose.model("FileInfo", fileInfoSchema);
+export const Contact = mongoose.models.Contact || mongoose.model("Contact", contactSchema);
+export const UserLoginLog =
+  mongoose.models.UserLoginLog || mongoose.model("UserLoginLog", userLoginLogSchema);
+export const FeatureEndpointMap =
+  mongoose.models.FeatureEndpointMap ||
+  mongoose.model("FeatureEndpointMap", featureEndpointMapSchema);
