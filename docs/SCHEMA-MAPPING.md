@@ -88,7 +88,15 @@ this endpoint-map check is a later-phase decision (data is preserved either way)
   Production Redis wiring is a later phase; refresh tokens do not survive restart
   in local mode.
 - Activation: old `POST /auth/setPassword` resolved `ActivationId` via Redis,
-  then bcrypt-hashed the new password into `users.Password`. Later phase.
+  then bcrypt-hashed the new password into `users.Password` (but never sent
+  the email and never set `Active=true` — broken chain). Phase 3B: admin
+  create without password = `Password: null`, `Active: false` (old shape),
+  random token stored **hashed** in the activation store (memory locally,
+  Redis via `REDIS_URL` in production; no new Mongo collection/field, legacy
+  `ActivationId`/`ActivationIdExpiry` untouched on old rows and cleared on
+  setPassword), activation email via SMTP env or local `.mail-preview/`
+  files, setPassword consumes the token once, sets bcrypt hash +
+  `Active=true`. Resend invalidates the previous token.
 - Anonymous token: old login service could mint `Roles: ["annonymous"]` tokens.
   Not reproduced in Phase 1 (flagged unknown: confirm if any public page needs it).
 - Inactive customer: old login rejected `customer` role users with `Active=false`.
@@ -109,11 +117,12 @@ this endpoint-map check is a later-phase decision (data is preserved either way)
 | `POST /auth/refresh` | same (in-memory locally) | 1 done |
 | — | `GET /auth/me` (guarded, current user) | 1 done |
 | `POST /auth/signup` | same path planned | later |
-| `POST /auth/setPassword` | same path planned | later |
+| `POST /auth/setPassword` | same path/body (`token` alias), rate-limited, generic errors | 3B done |
+| — | `POST /user/resendActivation` (+ `/:id/` alias), admin, pending only | 3B done |
 | `POST /auth/getloginlog` | same path planned, guarded | later |
 | `GET /user/get`, `GET /user/getById/:id`, `POST /user/getByEmail`, `POST /user/createCustomer`, `POST /user/update`, `POST /user/delete` | same paths (+ PUT/PATCH update, DELETE /user/:id aliases), all guarded; admin full, customer self-only, no role/permission escalation, password hash never returned | 2 done |
 | `POST /storage/uploadFile`, `GET /storage/getFiles`, `GET /storage/getFilesByUser/:userId`, `GET /storage/getFile/:fileId`, `GET /storage/deleteFile/:fileId` | same paths (+ DELETE alias), all guarded; ownership via existing `IdsAllowedToRead`, customer own files only | 2 done |
-| `POST /business/sendEmail` | same path planned, guarded, SMTP env | later |
+| `POST /business/sendEmail` | same path, authenticated (old: admin-only map; now any valid token so the 3C anonymous website token can use it, unauthenticated still 401), exact old `Contact` fields saved first, mail to `CONTACT_RECIPIENT_EMAIL` (old mailed the submitter — fixed), Reply-To = submitter, validation/rate-limit/honeypot, contacts write-only as before | 3B done |
 
 ## Upload layout (old, preserved in Phase 2)
 

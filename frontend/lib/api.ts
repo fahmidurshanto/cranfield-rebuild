@@ -23,6 +23,9 @@ export interface UserRecord {
   Address?: string | null;
   Nationality?: string | null;
   Active?: boolean | null;
+  /** API-only status: true while the customer has not set a password yet. */
+  ActivationPending?: boolean;
+  ActivationEmailSent?: boolean;
   Roles?: string[];
   CapitalGainTax?: string | null;
   Cessation?: string | null;

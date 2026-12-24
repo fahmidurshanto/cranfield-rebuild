@@ -9,6 +9,8 @@ import {
   signLoginToken,
   type TokenInfo,
 } from "../lib/tokens.js";
+import { consumeActivationToken } from "../lib/activation.js";
+import { rateLimit } from "../lib/rateLimit.js";
 
 export const authRouter = Router();
 
@@ -52,6 +54,50 @@ authRouter.post("/refresh", (req, res) => {
   const info = token ? readRefreshToken(String(token)) : null;
   if (!info) return res.status(401).json({ message: "Refresh token expired, login again to continue" });
   return res.json({ login_token: signLoginToken(info) });
+});
+
+// Phase 3B: POST /auth/setPassword — old path/body { ActivationId, Password }
+// (`token` accepted as an alias for the portal link). Public by design: the
+// single-use, expiring, hashed activation token IS the credential. Every
+// failure (unknown / expired / already used / account gone / password
+// already set) returns the same generic message — no account enumeration.
+// Unlike the old flow, success also sets Active=true (old code left the
+// account inactive, so the customer still could not log in) and clears the
+// legacy ActivationId fields if an old row still carries them.
+const setPasswordLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 20 });
+const ACTIVATION_GENERIC = {
+  message:
+    "This activation link is invalid or has expired. Ask your administrator to resend the activation email.",
+};
+
+authRouter.post("/setPassword", setPasswordLimit, async (req, res) => {
+  const body = req.body || {};
+  const token = String(body.ActivationId || body.token || body.Token || "");
+  const password = typeof body.Password === "string" ? body.Password : "";
+  if (!token) return res.status(400).json(ACTIVATION_GENERIC);
+  if (password.length < 8) {
+    return res
+      .status(400)
+      .json({ message: "Password must be at least 8 characters" });
+  }
+
+  const userId = await consumeActivationToken(token);
+  if (!userId) return res.status(400).json(ACTIVATION_GENERIC);
+
+  const user: any = await User.findOne({ _id: userId }).lean();
+  if (!user || user.Password) return res.status(400).json(ACTIVATION_GENERIC);
+
+  await User.updateOne(
+    { _id: userId },
+    {
+      $set: { Password: await bcrypt.hash(password, 10), Active: true },
+      $unset: { ActivationId: "", ActivationIdExpiry: "" },
+    },
+  );
+  return res.json({
+    IsSuccess: true,
+    Data: { Message: "Password set. You can now sign in." },
+  });
 });
 
 authRouter.get("/me", requireAuth, async (req, res) => {

@@ -1,9 +1,15 @@
 import { Router, type Request, type Response } from "express";
 import bcrypt from "bcryptjs";
-import { randomUUID } from "node:crypto";
 import { User } from "../models/index.js";
 import { requireAuth } from "../middleware/auth.js";
 import { newId } from "../lib/tokens.js";
+import {
+  activationTtlSeconds,
+  invalidateActivationTokens,
+  issueActivationToken,
+} from "../lib/activation.js";
+import { sendActivationEmail } from "../lib/mailer.js";
+import { rateLimit } from "../lib/rateLimit.js";
 
 // Phase 2 + 3A: user/customer management on the EXISTING `users` collection.
 // Hard rules: exact field names, no migration/rename/drop, unknown/embedded
@@ -51,7 +57,10 @@ const FORBIDDEN = [
 function sanitize(user: any) {
   if (!user) return user;
   const { Password, ActivationId, ActivationIdExpiry, ...rest } = user;
-  return { ...rest, ItemId: user._id };
+  // ActivationPending is API-response only (never stored): a customer with
+  // no password yet is waiting to set one via the activation email, exactly
+  // like the old createCustomer left Password: null.
+  return { ...rest, ItemId: user._id, ActivationPending: !Password };
 }
 
 function listItem(user: any) {
@@ -71,6 +80,7 @@ function listItem(user: any) {
     CapitalGainTax: user.CapitalGainTax ?? null,
     Active: user.Active ?? null,
     Roles: user.Roles || [],
+    ActivationPending: !user.Password,
   };
 }
 
@@ -130,8 +140,14 @@ userRouter.post("/getByEmail", async (req: Request, res: Response) => {
 });
 
 // POST /user/createCustomer — admin only. Mirrors old defaults:
-// Roles [appuser, annonymous, customer], Active=false unless admin sets it,
-// ActivationId + 10-day expiry for the later setPassword flow.
+// Roles [appuser, annonymous, customer].
+// Phase 3B activation: WITH a password the account is created exactly as
+// before (Active as the admin set it). WITHOUT a password the customer is
+// pending activation — Password: null and Active: false like the old
+// createCustomer — and an activation email with a single-use set-password
+// link is sent (preview file locally, SMTP in production). The token itself
+// is stored hashed in the activation store (memory/Redis), never on the
+// user row, so no DB field is added or changed.
 userRouter.post("/createCustomer", async (req: Request, res: Response) => {
   if (!isAdmin(req)) return res.status(403).json({ message: "Forbidden" });
   const body = req.body || {};
@@ -151,9 +167,8 @@ userRouter.post("/createCustomer", async (req: Request, res: Response) => {
   if (plainPassword && plainPassword.length < 8) {
     return res.status(400).json({ message: "Password must be at least 8 characters" });
   }
-  // No password supplied -> hash an unusable random value; the customer sets
-  // their real password through the activation flow (later phase), as before.
-  const passwordHash = await bcrypt.hash(plainPassword || randomUUID(), 10);
+  const pendingActivation = !plainPassword;
+  const passwordHash = pendingActivation ? null : await bcrypt.hash(plainPassword, 10);
 
   const doc: any = {
     _id: newId(),
@@ -171,9 +186,13 @@ userRouter.post("/createCustomer", async (req: Request, res: Response) => {
     CapitalGainTax: body.CapitalGainTax ?? null,
     Address: typeof body.Address === "string" ? body.Address : "",
     Nationality: typeof body.Nationality === "string" ? body.Nationality : "",
-    ActivationId: newId(),
-    ActivationIdExpiry: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
-    Active: typeof body.Active === "boolean" ? body.Active : false,
+    // Pending customers cannot sign in until they set a password, whatever
+    // Active value was sent; setPassword flips Active to true.
+    Active: pendingActivation
+      ? false
+      : typeof body.Active === "boolean"
+        ? body.Active
+        : false,
     Roles: ["appuser", "annonymous", "customer"],
     RolesAllowedToRead: ["admin"],
     RolesAllowedToUpdate: ["admin"],
@@ -190,11 +209,66 @@ userRouter.post("/createCustomer", async (req: Request, res: Response) => {
     return res.status(400).json({ message: "Finance must be a number" });
   }
   const created: any = await User.create(doc);
-  return res.status(201).json({
-    IsSuccess: true,
-    Data: sanitize(created.toObject()),
-  });
+  const data = sanitize(created.toObject());
+  if (pendingActivation) {
+    // A mail failure must not fail the creation: the account exists and the
+    // admin can resend. The response says whether the email went out.
+    data.ActivationEmailSent = await sendActivationFor(created.toObject());
+  }
+  return res.status(201).json({ IsSuccess: true, Data: data });
 });
+
+// Issue a fresh activation token (invalidating any previous link) and mail
+// it. Returns false instead of throwing so create/resend can report honestly.
+async function sendActivationFor(user: any): Promise<boolean> {
+  try {
+    const token = await issueActivationToken(String(user._id));
+    await sendActivationEmail(user, token, activationTtlSeconds());
+    return true;
+  } catch (err) {
+    console.error(
+      "activation email failed:",
+      err instanceof Error ? err.message : err,
+    );
+    return false;
+  }
+}
+
+// POST /user/resendActivation { ItemId } (alias POST /user/:id/resendActivation)
+// — admin only, pending customers only. Issuing the new token invalidates
+// the previous link. Rate-limited per admin+customer.
+const resendLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  key: (req) =>
+    `${req.auth?.UserId || req.ip}:${String(req.params.id || req.body?.ItemId || req.body?._id || "")}`,
+});
+
+async function resendActivation(req: Request, res: Response) {
+  if (!isAdmin(req)) return res.status(403).json({ message: "Forbidden" });
+  const id = String(req.params.id || req.body?.ItemId || req.body?._id || "");
+  if (!id) return res.status(400).json({ message: "ItemId is required" });
+  const user = await findUser(id);
+  if (!user) return res.status(404).json({ message: "User not found" });
+  if (user.Password) {
+    return res
+      .status(409)
+      .json({ message: "This customer has already set a password" });
+  }
+  const sent = await sendActivationFor(user);
+  if (!sent) {
+    return res
+      .status(502)
+      .json({ message: "Activation email could not be sent. Check the mail configuration and try again." });
+  }
+  return res.json({
+    IsSuccess: true,
+    Data: { ItemId: id, ActivationPending: true, ActivationEmailSent: true },
+  });
+}
+
+userRouter.post("/resendActivation", resendLimit, resendActivation);
+userRouter.post("/:id/resendActivation", resendLimit, resendActivation);
 
 
 // Phase 3A: embedded Property lists (FinancialSummaryList, ServiceAnalysisList,
@@ -367,6 +441,7 @@ async function updateUser(req: Request, res: Response) {
     }
     updates.Password = await bcrypt.hash(body.Password, 10);
   }
+  const passwordChanged = "Password" in updates;
 
   if (!Object.keys(updates).length) {
     return res.json({ IsSuccess: true, Data: sanitize(existing) });
@@ -377,6 +452,9 @@ async function updateUser(req: Request, res: Response) {
     { $set: updates },
     { returnDocument: "after" },
   ).lean();
+  // A password set directly by an admin ends the pending state: any
+  // outstanding activation link must stop working.
+  if (passwordChanged) await invalidateActivationTokens(id);
   return res.json({ IsSuccess: true, Data: sanitize(updated) });
 }
 
@@ -397,6 +475,7 @@ async function deleteUser(req: Request, res: Response) {
   const existing = await findUser(id);
   if (!existing) return res.status(404).json({ message: "User not found" });
   await User.deleteOne({ _id: id });
+  await invalidateActivationTokens(id);
   // Documents are not cascade-deleted (old behaviour); admin manages them
   // separately so no file record is silently destroyed with a user.
   return res.json({ IsSuccess: true, Data: { ItemId: id, Deleted: true } });

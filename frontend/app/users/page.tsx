@@ -8,6 +8,7 @@ import { apiFetch, type ApiEnvelope, type UserRecord } from "@/lib/api";
 import {
   Alert,
   Avatar,
+  Badge,
   Button,
   ButtonLink,
   Card,
@@ -127,7 +128,14 @@ export default function UsersPage() {
         method: "POST",
         body: payload,
       });
-      toast("success", `Customer created: ${data.Data.DisplayName} (${data.Data.Email})`);
+      toast(
+        "success",
+        data.Data.ActivationPending
+          ? data.Data.ActivationEmailSent
+            ? `Customer created — activation email sent to ${data.Data.Email}`
+            : `Customer created, but the activation email could not be sent. Open the customer and resend it.`
+          : `Customer created: ${data.Data.DisplayName} (${data.Data.Email})`,
+      );
       setForm(emptyForm);
       setShowCreate(false);
       await load(keyword);
@@ -294,7 +302,13 @@ export default function UsersPage() {
                         <RoleBadges roles={u.Roles} />
                       </Td>
                       <Td>
-                        <StatusBadge active={u.Active} />
+                        {u.ActivationPending ? (
+                          <Badge tone="gold" dot>
+                            Pending activation
+                          </Badge>
+                        ) : (
+                          <StatusBadge active={u.Active} />
+                        )}
                       </Td>
                       <Td className="hidden text-right sm:table-cell">
                         <Link
@@ -320,7 +334,7 @@ export default function UsersPage() {
         open={showCreate}
         onClose={() => !busy && setShowCreate(false)}
         title="Create customer"
-        description="Stored in the existing users collection with the same fields and roles as before. Leave the password blank to let the customer set it through activation later."
+        description="Stored in the existing users collection with the same fields and roles as before."
         wide
       >
         <form onSubmit={createCustomer} className="space-y-5">
@@ -331,6 +345,11 @@ export default function UsersPage() {
                 key={key}
                 label={label}
                 htmlFor={`create-${key}`}
+                hint={
+                  key === "Password"
+                    ? "Leave blank to send an activation email — the customer sets their own password from the link."
+                    : undefined
+                }
                 className={key === "Password" ? "sm:col-span-2" : undefined}
               >
                 <Input
@@ -344,11 +363,18 @@ export default function UsersPage() {
               </Field>
             ))}
           </div>
-          <Checkbox
-            label="Active — customer can sign in"
-            checked={form.Active}
-            onChange={(e) => setForm({ ...form, Active: e.target.checked })}
-          />
+          {form.Password ? (
+            <Checkbox
+              label="Active — customer can sign in"
+              checked={form.Active}
+              onChange={(e) => setForm({ ...form, Active: e.target.checked })}
+            />
+          ) : (
+            <p className="rounded-xl bg-gold-100/60 px-3.5 py-2.5 text-[13px] font-medium text-gold-700 ring-1 ring-gold-200">
+              No password: the account stays inactive until the customer sets
+              one from the activation email link.
+            </p>
+          )}
           <div className="flex flex-col-reverse gap-2.5 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={() => setShowCreate(false)} disabled={busy}>
               Cancel
