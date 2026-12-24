@@ -1,12 +1,14 @@
 # 03 — Cranfield Old vs New Feature Comparison
 
-> **Post-Phase-3 re-comparison (2026-12-25):** statuses below re-verified fresh (backend 41/41, frontend lint/typecheck/build clean, live unauth/cross-user/anonymous probes). Classification: 23 EQUIVALENT + 6 INTENTIONALLY DIFFERENT = 29/29 portal/backend; identical screens 0/29 (contract identical: DB/bcrypt/endpoints/envelope); website 0/9 missing by plan; combined 29/38 = 76.3%. Full verdict: 04-POST-PHASE3-COMPARISON.md + Cranfield-Post-Phase3-Comparison-Bangla.pdf.
+> **Website phase (2026-12-25):** public website rebuilt in the same Next.js app (20 public routes: 17 old linked pages + 3 group indexes; unlinked template `service.html` redirects to `/services`). Website rows W1–W7 + W9 MATCH, W8 INTENTIONALLY-CHANGED (no dark toggle; light navy/gold theme matching the portal) = 9/9 website, 38/38 combined full-equivalent. Evidence: `docs/WEBSITE-PHASE-REPORT.md` (lint/typecheck/build clean, backend 41/41, Playwright 20/20 pages 200, 0 console errors, mobile 390 no overflow, contact submit + cleanup counts 0→1→0).
+>
+> **Post-Phase-3 re-comparison (2026-12-25):** statuses below re-verified fresh (backend 41/41, frontend lint/typecheck/build clean, live unauth/cross-user/anonymous probes). Classification: 23 EQUIVALENT + 6 INTENTIONALLY DIFFERENT = 29/29 portal/backend; identical screens 0/29 (contract identical: DB/bcrypt/endpoints/envelope); website then 0/9 missing by plan (since closed by the website phase, see note above); combined then 29/38 = 76.3%. Full verdict: 04-POST-PHASE3-COMPARISON.md + Cranfield-Post-Phase3-Comparison-Bangla.pdf.
 
 _Audit 2026-12-25; statuses updated after Phase 3 (3A embedded editor, 3B activation/email, 3C signup/anonymous/FeatureEndpointMap, 3D refresh/pagination/login-logs + final QA). Denominator unchanged: 29 real old portal/backend use cases (dead Fuse/template code excluded) + 9 website use cases counted separately (website intentionally later)._
 
 **Portal/backend: MATCH 23 + INTENTIONALLY-CHANGED 6 = 29/29 full-equivalent (100%), PARTIAL 0, MISSING 0. Weighted coverage (partial = ½): 100%.** (At audit time it was 17/29, 58.6%, weighted 72.4%; Phase 3 closed the 8 partials and 4 missing rows — see `docs/PHASE3-REPORT.md`.)
 
-**Including website: 29/38 full-equivalent (76.3%), weighted 76.3%. Website alone 0/9 (by plan — the remaining work, with go-live configuration).**
+**Including website: 38/38 full-equivalent (100%) after the website phase** (was 29/38 = 76.3% after Phase 3, website 0/9 by plan). Remaining work is go-live configuration only (hosting/domain, credential rotation, demo-hint removal, production SMTP/Redis).
 
 | # | Use case | Old | New | Status | Evidence | Severity / next action |
 |---|---|---|---|---|---|---|
@@ -39,15 +41,15 @@ _Audit 2026-12-25; statuses updated after Phase 3 (3A embedded editor, 3B activa
 | 27 | Login audit log | Written on login; getloginlog returns all, UNGUARDED, date params ignored | Written on login (unchanged fields); admin-only /login-logs page + GET /auth/login-logs & /auth/login-stats (old POST /auth/getloginlog kept as guarded alias), paginated, searchable, date-filtered; stats total/today/24h/7d/6mo/unique/daily-14d | MATCH | Phase 3D tests (admin ok, customer/anonymous 403, exact stats) + E2E page | No success/IP data exists to show — successful sign-ins only |
 | 28 | FeatureEndpointMap permission gating | DB map gates guarded APIs (regex on URL; query-string bug breaks pagination) | Map enforced as an extra layer over role/ownership guards, read-only; canonical route keys (query strings/params cannot break matching), documented supplements + fallback table, FEATURE_MAP_ENFORCE toggle | INTENTIONALLY-CHANGED | Phase 3C tests incl. temp-row deny proof | Confirm client's real map rows before production |
 | 29 | Role-filtered document list | customer=own via IdsAllowedToRead, admin=all | Same ownership model preserved | MATCH | Cross-user probes denied | — |
-| W1 | Website home (hero/about/regions) | 17-page static site | Not built — website intentionally later | MISSING | old-website-home.png | Phase: website rebuild |
-| W2 | Overview + team page | Present | Not built | MISSING | Old inventory | Website phase |
-| W3 | 6 Shared Ownership Model pages | Present | Not built | MISSING | Old inventory | Website phase |
-| W4 | 5 Services pages | Present | Not built | MISSING | Old inventory | Website phase |
-| W5 | 3 Finance pages | Present | Not built | MISSING | Old inventory | Website phase |
-| W6 | Contact page | Address/email blocks; zero forms site-wide, no API | Not built | MISSING | old-website-contact.png | Website phase; add real form→email |
-| W7 | Customer Login link to portal | On all 17 pages | Portal exists, no website to link from | MISSING | Old inventory | Website phase |
-| W8 | Dark/light theme toggle | Stylesheet+logo swap, persisted | Portal light theme only | MISSING | Old code | Website phase / optional portal dark |
-| W9 | Nav dropdowns/mobile menu/sticky/WOW/footer | Present | Portal has own responsive nav; website absent | MISSING | Old inventory | Website phase |
+| W1 | Website home (hero/about/regions) | 17-page static site | `/` in same Next app: old headline/incorporated line, About CCTL copy, stats from old copy, Europe/Americas & Caribbean/Asia Pacific regions, group card sections | MATCH | Playwright 200 + desktop/mobile screenshots | Client to verify old figures (£2.5bn etc.) |
+| W2 | Overview + team page | Present | `/overview`: full old copy, capability list, 7 team members with old photos/names/roles | MATCH | Playwright 200 + screenshot | Confirm team names/roles still current |
+| W3 | 6 Shared Ownership Model pages | Present | `/shared-ownership-models` index + 6 detail pages, old copy structured (no raw HTML) | MATCH | Playwright 7/7 routes 200 | — |
+| W4 | 5 Services pages | Present | `/services` index + 5 detail pages, old copy structured | MATCH | Playwright 6/6 routes 200 | — |
+| W5 | 3 Finance pages | Present | `/finance` index + 3 detail pages, old copy structured | MATCH | Playwright 4/4 routes 200 | — |
+| W6 | Contact page | Address/email blocks; zero forms site-wide, no API | `/contact` with old address/email/phone verbatim + real form → anonymous token → POST /business/sendEmail (honeypot + rate limit), success/error states | MATCH | E2E submit, Contact saved exact fields, mail preview verified, temp cleaned counts 0→1→0 | Production SMTP + CONTACT_RECIPIENT_EMAIL at go-live; confirm garbled old address |
+| W7 | Customer Login link to portal | On all 17 pages (external app subdomain) | Header/footer/CTA Customer Login → same-app `/login` on every public page | MATCH | E2E nav + admin login regression to /dashboard | — |
+| W8 | Dark/light theme toggle | Stylesheet+logo swap, persisted | Not carried over: single light navy/gold theme matching portal brand | INTENTIONALLY-CHANGED | Design decision in WEBSITE-PHASE-REPORT.md | Re-add only if client asks |
+| W9 | Nav dropdowns/mobile menu/sticky/WOW/footer | Present | Sticky header, grouped dropdowns (Shared/Services/Finance), mobile drawer with accordions, subtle fade-up + prefers-reduced-motion, full footer with old links/contact | MATCH | E2E desktop dropdown + mobile nav, screenshots, 390px no overflow | — |
 
 ## Extra in new (not in denominator)
 - Phase 3: embedded-list editors, activation email flow, public signup page, scoped anonymous token, contact sendEmail, FeatureEndpointMap enforcement, rotating refresh + logout revocation, server pagination with exact totals, admin login-log view/stats, dashboard login-activity card
@@ -63,4 +65,4 @@ _Audit 2026-12-25; statuses updated after Phase 3 (3A embedded editor, 3B activa
 - Duplicate-email 409 + validation on create/update
 
 ## Verdict
-Phase 3 closed every portal/backend gap found by the audit: embedded-list editing, activation/setPassword, email/contact, signup/anonymous token, FeatureEndpointMap enforcement, token refresh, pagination and login-stats/log viewing are all implemented and tested on the existing database structure (29/29 full-equivalent). What remains is the whole public website (0/9, planned later) and go-live configuration owned by the client/hosting: remove the local demo-login hint, rotate every exposed credential, provide SMTP + Redis + hosting/domain, and confirm the production FeatureEndpointMap rows. Security is intentionally stricter than old: unguarded getById/getFilesByUser/download/delete/getloginlog are all authenticated + ownership-checked, refresh tokens rotate with reuse revocation, and activation tokens are hashed and single-use.
+Phase 3 closed every portal/backend gap found by the audit: embedded-list editing, activation/setPassword, email/contact, signup/anonymous token, FeatureEndpointMap enforcement, token refresh, pagination and login-stats/log viewing are all implemented and tested on the existing database structure (29/29 full-equivalent). The public website was then rebuilt in the website phase (W1–W9 above; see `docs/WEBSITE-PHASE-REPORT.md`). What remains is go-live configuration owned by the client/hosting: remove the local demo-login hint, rotate every exposed credential, provide SMTP + Redis + hosting/domain, and confirm the production FeatureEndpointMap rows. Security is intentionally stricter than old: unguarded getById/getFilesByUser/download/delete/getloginlog are all authenticated + ownership-checked, refresh tokens rotate with reuse revocation, and activation tokens are hashed and single-use.
