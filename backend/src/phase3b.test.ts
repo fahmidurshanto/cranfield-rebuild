@@ -4,13 +4,16 @@ import { readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
-import { createMemoryActivationStore } from "./lib/activation.js";
 import { rateLimit } from "./lib/rateLimit.js";
 
-// Phase 3B integration tests: activation/setPassword/email + sendEmail
-// against the LOCAL copy only (backend :4100, local Mongo :27018, mail in
-// preview mode — nothing is sent). Temp customers/contacts/preview files
-// are created, exercised and removed; collection counts must return to
+// Phase 3B integration tests, updated for business-logic revert item 3
+// (2026-12-26): the administrator sets the customer's password directly
+// in Add User, as on the live portal — there is no activation email or
+// set-password link. Contact sendEmail tests are unchanged (item 4,
+// sendEmail recipient, is still pending client decision).
+// LOCAL copy only (backend :4100, local Mongo :27018, mail in preview
+// mode — nothing is sent). Temp customers/contacts/preview files are
+// created, exercised and removed; collection counts must return to
 // their starting values.
 
 const BASE = process.env.TEST_API_URL || "http://127.0.0.1:4100";
@@ -20,19 +23,17 @@ const PREVIEW_DIR =
   path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".mail-preview");
 
 const stamp = Date.now();
-const pendingEmail = `phase3b-pending-${stamp}@local.test`;
 const passwordEmail = `phase3b-password-${stamp}@local.test`;
+const noPasswordEmail = `phase3b-nopassword-${stamp}@local.test`;
 const contactEmail = `phase3b-contact-${stamp}@local.test`;
-const chosenPassword = "ChosenPass@12345";
+const initialPassword = "InitialPass@12345";
+const changedPassword = "ChangedPass@12345";
 
 let adminToken = "";
 let adminId = "";
 let demoCustomerToken = "";
 let demoCustomerId = "";
-let pendingId = "";
 let passwordUserId = "";
-let firstToken = "";
-let secondToken = "";
 const testStart = new Date();
 const startCounts: Record<string, number> = {};
 let previewBefore = new Set<string>();
@@ -77,18 +78,6 @@ async function previewMails() {
   return mails.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
 }
 
-async function latestActivationToken(email: string, exclude = "") {
-  const mails = (await previewMails()).filter(
-    (m) => m.to === email && String(m.subject).includes("Set your"),
-  );
-  assert.ok(mails.length, `activation preview mail for ${email} exists`);
-  const mail = mails[mails.length - 1];
-  const match = String(mail.text).match(/\/set-password\?token=([A-Za-z0-9_-]+)/);
-  assert.ok(match, "preview mail contains a set-password link with token");
-  assert.notEqual(match[1], exclude, "resend issued a different token");
-  return match[1];
-}
-
 before(async () => {
   await mongoose.connect(MONGO, { autoIndex: false });
   Object.assign(startCounts, await counts());
@@ -105,10 +94,10 @@ before(async () => {
 
 after(async () => {
   const db = mongoose.connection;
-  await db.collection("users").deleteMany({ Email: { $in: [pendingEmail, passwordEmail] } } as any);
+  await db.collection("users").deleteMany({ Email: { $in: [passwordEmail, noPasswordEmail] } } as any);
   await db.collection("contacts").deleteMany({ Email: contactEmail } as any);
   await db.collection("userloginlogs").deleteMany({
-    UserId: { $in: [pendingId, passwordUserId, adminId, demoCustomerId].filter(Boolean) },
+    UserId: { $in: [passwordUserId, adminId, demoCustomerId].filter(Boolean) },
     LoginTime: { $gte: testStart },
   } as any);
   const files = await readdir(PREVIEW_DIR).catch(() => [] as string[]);
@@ -120,28 +109,7 @@ after(async () => {
   await mongoose.disconnect();
 });
 
-// --- unit: token store + rate limiter (expiry needs clock injection) ---
-
-test("activation store: single-use, resend invalidates, expiry via injected clock", async () => {
-  let now = 1_000_000;
-  const store = createMemoryActivationStore(() => now);
-  const t1 = await store.issue("user-1", 60);
-  assert.ok(t1.length >= 40, "token is long/random");
-  const t2 = await store.issue("user-1", 60); // resend
-  assert.notEqual(t1, t2);
-  assert.equal(await store.consume(t1), null, "previous token invalidated by resend");
-  assert.equal(await store.consume("bogus-token"), null);
-  assert.equal(await store.consume(t2), "user-1");
-  assert.equal(await store.consume(t2), null, "token is single-use");
-
-  const t3 = await store.issue("user-2", 60);
-  now += 61_000; // past the 60s TTL
-  assert.equal(await store.consume(t3), null, "expired token rejected");
-
-  const t4 = await store.issue("user-3", 60);
-  await store.invalidateUser("user-3");
-  assert.equal(await store.consume(t4), null, "invalidated token rejected");
-});
+// --- unit: rate limiter ---
 
 test("rate limiter: allows up to max, then 429 with Retry-After", async () => {
   const mw = rateLimit({ windowMs: 60_000, max: 2 });
@@ -170,123 +138,61 @@ test("rate limiter: allows up to max, then 429 with Retry-After", async () => {
   assert.ok(Number(blocked.retryAfter) > 0);
 });
 
-// --- integration: activation chain ---
+// --- integration: admin sets the password directly (live logic) ---
 
-test("unauthenticated and non-admin actions are denied", async () => {
+test("unauthenticated and non-admin create are denied; activation endpoints are gone", async () => {
   for (const [pathname, body] of [
-    ["/user/createCustomer", { FirstName: "X", LastName: "Y", Email: pendingEmail }],
-    ["/user/resendActivation", { ItemId: "whatever" }],
+    ["/user/createCustomer", { FirstName: "X", LastName: "Y", Email: noPasswordEmail, Password: initialPassword }],
     ["/business/sendEmail", { Name: "X", Email: contactEmail, Subject: "S", Message: "M" }],
   ] as const) {
     const r = await api(pathname, { method: "POST", body });
     assert.equal(r.status, 401, `${pathname} unauthenticated`);
   }
   const asCustomer = await api(
-    "/user/resendActivation",
-    { method: "POST", body: { ItemId: "whatever" } },
-    demoCustomerToken,
-  );
-  assert.equal(asCustomer.status, 403, "customer cannot resend activation");
-});
-
-test("admin creates customer without password: pending, cannot login, preview mail has link", async () => {
-  const r = await api(
     "/user/createCustomer",
     {
       method: "POST",
-      body: {
-        FirstName: "Phase3B",
-        LastName: "Pending",
-        Email: pendingEmail,
-        Active: true, // must be forced false while pending
-      },
+      body: { FirstName: "X", LastName: "Y", Email: noPasswordEmail, Password: initialPassword },
     },
-    adminToken,
+    demoCustomerToken,
   );
-  assert.equal(r.status, 201, JSON.stringify(r.body));
-  pendingId = r.body.Data.ItemId;
-  assert.equal(r.body.Data.ActivationPending, true);
-  assert.equal(r.body.Data.ActivationEmailSent, true, "preview mail written");
-  assert.equal(r.body.Data.Active, false);
-  assert.ok(!("Password" in r.body.Data), "password never returned");
+  assert.equal(asCustomer.status, 403, "customer cannot create accounts");
 
-  const raw: any = await mongoose.connection
-    .collection("users")
-    .findOne({ _id: pendingId as any });
-  assert.equal(raw.Password, null, "old shape: Password null while pending");
-  assert.equal(raw.Active, false);
-  assert.ok(!("ActivationId" in raw), "no plaintext token stored on the user row");
-  assert.ok(!("ActivationPending" in raw), "pending flag is API-only, not a DB field");
-  assert.deepEqual(raw.Roles, ["appuser", "annonymous", "customer"]);
-
-  const attempt = await login(pendingEmail, chosenPassword);
-  assert.equal(attempt.status, 401, "pending customer cannot login");
-  assert.equal(attempt.body.message, "Incorrect email or password", "generic message");
-
-  firstToken = await latestActivationToken(pendingEmail);
-});
-
-test("resend invalidates the first link; new link sets password; reuse fails; login works", async () => {
+  // The activation surface was removed (revert item 3): both endpoints 404.
   const resend = await api(
     "/user/resendActivation",
-    { method: "POST", body: { ItemId: pendingId } },
+    { method: "POST", body: { ItemId: "whatever" } },
     adminToken,
   );
-  assert.equal(resend.status, 200, JSON.stringify(resend.body));
-  assert.equal(resend.body.Data.ActivationEmailSent, true);
-  secondToken = await latestActivationToken(pendingEmail, firstToken);
-
-  const oldLink = await api("/auth/setPassword", {
+  assert.equal(resend.status, 404, "resendActivation removed");
+  const setPassword = await api("/auth/setPassword", {
     method: "POST",
-    body: { ActivationId: firstToken, Password: chosenPassword },
+    body: { ActivationId: "whatever", Password: initialPassword },
   });
-  assert.equal(oldLink.status, 400, "old link dead after resend");
-  assert.match(oldLink.body.message, /invalid or has expired/);
-
-  const short = await api("/auth/setPassword", {
-    method: "POST",
-    body: { ActivationId: secondToken, Password: "short" },
-  });
-  assert.equal(short.status, 400, "short password rejected without burning the token");
-
-  const bogus = await api("/auth/setPassword", {
-    method: "POST",
-    body: { ActivationId: "not-a-real-token", Password: chosenPassword },
-  });
-  assert.equal(bogus.status, 400);
-  assert.equal(bogus.body.message, oldLink.body.message, "same generic error, no enumeration");
-
-  const ok = await api("/auth/setPassword", {
-    method: "POST",
-    body: { ActivationId: secondToken, Password: chosenPassword },
-  });
-  assert.equal(ok.status, 200, JSON.stringify(ok.body));
-
-  const reuse = await api("/auth/setPassword", {
-    method: "POST",
-    body: { ActivationId: secondToken, Password: "AnotherPass@123" },
-  });
-  assert.equal(reuse.status, 400, "token reuse fails");
-  assert.equal(reuse.body.message, oldLink.body.message);
-
-  const raw: any = await mongoose.connection
-    .collection("users")
-    .findOne({ _id: pendingId as any });
-  assert.ok(String(raw.Password).startsWith("$2"), "bcrypt hash stored, same format as before");
-  assert.equal(raw.Active, true, "setPassword activates the account");
-
-  const session = await login(pendingEmail, chosenPassword);
-  assert.equal(session.status, 200, "customer can login after setting password");
-
-  const resendAfter = await api(
-    "/user/resendActivation",
-    { method: "POST", body: { ItemId: pendingId } },
-    adminToken,
-  );
-  assert.equal(resendAfter.status, 409, "no resend once a password exists");
+  assert.equal(setPassword.status, 404, "setPassword removed");
 });
 
-test("create with password is unchanged: active as set, login works, not pending", async () => {
+test("admin create without a password, or with a short one, is rejected and creates nothing", async () => {
+  for (const body of [
+    { FirstName: "Phase3B", LastName: "NoPassword", Email: noPasswordEmail },
+    { FirstName: "Phase3B", LastName: "NoPassword", Email: noPasswordEmail, Password: "" },
+    { FirstName: "Phase3B", LastName: "NoPassword", Email: noPasswordEmail, Password: "short" },
+  ]) {
+    const r = await api("/user/createCustomer", { method: "POST", body }, adminToken);
+    assert.equal(r.status, 400, JSON.stringify(r.body));
+    assert.match(r.body.message, /at least 8 characters/);
+  }
+  const lookup = await api(
+    "/user/getByEmail",
+    { method: "POST", body: { Email: noPasswordEmail } },
+    adminToken,
+  );
+  assert.equal(lookup.status, 404, "no account was created");
+  const mails = (await previewMails()).filter((m) => m.to === noPasswordEmail);
+  assert.equal(mails.length, 0, "no mail written");
+});
+
+test("admin creates customer with password: signs in immediately, no mail, duplicate 409", async () => {
   const r = await api(
     "/user/createCustomer",
     {
@@ -295,24 +201,84 @@ test("create with password is unchanged: active as set, login works, not pending
         FirstName: "Phase3B",
         LastName: "Password",
         Email: passwordEmail,
-        Password: "InitialPass@12345",
-        Active: true,
+        Password: initialPassword,
+        // No Active sent: defaults to true so the customer can sign in.
       },
     },
     adminToken,
   );
   assert.equal(r.status, 201, JSON.stringify(r.body));
   passwordUserId = r.body.Data.ItemId;
-  assert.equal(r.body.Data.ActivationPending, false);
+  assert.ok(passwordUserId);
   assert.equal(r.body.Data.Active, true);
-  assert.ok(!("ActivationEmailSent" in r.body.Data), "no activation mail for password create");
-  const session = await login(passwordEmail, "InitialPass@12345");
-  assert.equal(session.status, 200);
+  assert.ok(!("Password" in r.body.Data), "password never returned");
+  assert.ok(!("ActivationPending" in r.body.Data), "no activation fields");
+  assert.ok(!("ActivationEmailSent" in r.body.Data), "no activation fields");
+  assert.ok(!JSON.stringify(r.body).includes("$2"), "no bcrypt hash in response");
+
+  const raw: any = await mongoose.connection
+    .collection("users")
+    .findOne({ _id: passwordUserId as any });
+  assert.ok(String(raw.Password).startsWith("$2"), "bcrypt hash stored, same format as before");
+  assert.notEqual(raw.Password, initialPassword, "plaintext is never stored");
+  assert.equal(raw.Active, true);
+  assert.deepEqual(raw.Roles, ["appuser", "annonymous", "customer"]);
+
+  const session = await login(passwordEmail, initialPassword);
+  assert.equal(session.status, 200, "customer signs in immediately with the admin-set password");
+
   const mails = (await previewMails()).filter((m) => m.to === passwordEmail);
-  assert.equal(mails.length, 0, "no preview mail for password create");
+  assert.equal(mails.length, 0, "no mail written on create");
+
+  const dup = await api(
+    "/user/createCustomer",
+    {
+      method: "POST",
+      body: {
+        FirstName: "Dup",
+        LastName: "User",
+        Email: passwordEmail,
+        Password: initialPassword,
+      },
+    },
+    adminToken,
+  );
+  assert.equal(dup.status, 409, "duplicate email still 409");
 });
 
-// --- integration: sendEmail / Contact ---
+test("personal edit: blank password keeps current, filled password changes it", async () => {
+  const blank = await api(
+    "/user/update",
+    { method: "POST", body: { ItemId: passwordUserId, Phone: "+10000000002", Password: "" } },
+    adminToken,
+  );
+  assert.equal(blank.status, 200, JSON.stringify(blank.body));
+  assert.ok(!("Password" in blank.body.Data), "hash never returned on update");
+  const stillOld = await login(passwordEmail, initialPassword);
+  assert.equal(stillOld.status, 200, "blank password kept the current one");
+
+  const short = await api(
+    "/user/update",
+    { method: "POST", body: { ItemId: passwordUserId, Password: "short" } },
+    adminToken,
+  );
+  assert.equal(short.status, 400, "short replacement password rejected");
+
+  const changed = await api(
+    "/user/update",
+    { method: "POST", body: { ItemId: passwordUserId, Password: changedPassword } },
+    adminToken,
+  );
+  assert.equal(changed.status, 200, JSON.stringify(changed.body));
+  assert.ok(!JSON.stringify(changed.body).includes("$2"), "no bcrypt hash in response");
+
+  const oldFails = await login(passwordEmail, initialPassword);
+  assert.equal(oldFails.status, 401, "old password no longer works");
+  const newWorks = await login(passwordEmail, changedPassword);
+  assert.equal(newWorks.status, 200, "new admin-set password works");
+});
+
+// --- integration: sendEmail / Contact (unchanged, item 4 pending) ---
 
 test("sendEmail saves Contact with exact old fields and previews to configured recipient", async () => {
   const payload = {

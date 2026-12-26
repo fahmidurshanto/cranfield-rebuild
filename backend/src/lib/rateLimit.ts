@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 
 // Small in-memory fixed-window rate limiter for the abuse-prone Phase 3B
-// endpoints (setPassword, resend activation, sendEmail). Per-process only:
+// endpoints (sendEmail, signup, anonymous token). Per-process only:
 // behind multiple backend instances each instance counts separately, so in
 // production keep this as a first line and add the host/reverse-proxy limit
 // (or a Redis-backed limiter) as the real ceiling. No new dependency.

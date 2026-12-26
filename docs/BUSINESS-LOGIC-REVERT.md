@@ -1,9 +1,10 @@
-# Business-logic revert 1+2 (2026-12-25)
+# Business-logic reverts 1+2 (2026-12-25) and 3 (2026-12-26)
 
 Fahmidur decision: Cranfield is a long-established business; maintain its
 business logic. Two extra features added during the rebuild were reverted.
-Items 3/4/5 (activation flow, sendEmail recipient, FeatureEndpointMap
-enforcement) were NOT changed in this revert.
+Items 4/5 (sendEmail recipient, FeatureEndpointMap enforcement) are
+still NOT changed; they remain pending client decision. Item 3 was
+reverted on 2026-12-26 (below).
 
 ## 1. Customer document upload/delete — administrator-only
 
@@ -49,3 +50,38 @@ Revert:
 Backend tests, frontend lint/typecheck/build, Playwright customer/admin
 documents + signup-route checks, DB counts/structure unchanged, temp data
 cleaned. See commit message / delivery report for counts.
+
+## 3. Activation email — removed; admin sets password directly (2026-12-26)
+
+Live evidence (read-only walk of the live portal, 2026-12-26): the Add
+User dialog has a Password field and the administrator sets the
+customer's password directly. There is no invitation/activation flow,
+no resend, and no set-password page. Fahmidur directed: this is their
+business logic, fix it.
+
+Revert:
+- Admin Add User form: Password is required (min 8, existing policy),
+  masked, `autocomplete="new-password"` and the form/email field use
+  `autocomplete="off"` so the admin's own saved credentials are not
+  autofilled into the customer form (observed on live). The customer
+  can sign in immediately; Active defaults to true.
+- Backend POST /user/createCustomer requires the password, bcrypt-hashes
+  it server-side, and sends no email. Duplicate email still 409,
+  admin-only still enforced. Personal edit keeps the live behaviour:
+  blank password keeps the current hash, a filled password (min 8)
+  replaces it; the hash is never returned.
+- Activation surface removed cleanly: POST /user/resendActivation,
+  POST /auth/setPassword, the /set-password page, the activation token
+  store (`lib/activation.ts`), the activation mail template, the
+  "Pending activation" badges/resend card, and the API-only
+  ActivationPending/ActivationEmailSent fields. No DB structure change:
+  the legacy ActivationId/ActivationIdExpiry fields stay in the schema
+  (exact-structure rule) but nothing reads or writes them now.
+- Items 4 (sendEmail recipient) and 5 (FeatureEndpointMap enforcement)
+  remain pending client decision, untouched by this revert.
+
+Verification: backend tests (create without/short password rejected,
+create with password signs in immediately, no mail written, duplicate
+409, customer create 403, activation endpoints 404, blank-vs-filled
+password edit), frontend lint/typecheck/build. See commit message for
+counts.

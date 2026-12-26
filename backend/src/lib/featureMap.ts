@@ -26,7 +26,7 @@ import { FeatureEndpointMap } from "../models/index.js";
 //     allow it), PLUS the small documented SUPPLEMENT_ROLES below.
 //  2. If the map has no row for the route, FALLBACK_ROLES applies — a code
 //     table mirroring the current handler guards, so routes the seeded
-//     map never covered (auth/me, resendActivation, getFilesByUser,
+//     map never covered (auth/me, getFilesByUser,
 //     deleteFile, the /user/:id aliases) keep working without anyone
 //     having to insert rows into the client's collection.
 //  3. A route in neither table is denied (fail closed). Every protected
@@ -64,7 +64,6 @@ export const FALLBACK_ROLES: Record<string, string[]> = {
   "user/getbyid": ["admin", "customer", "appuser"],
   "user/getbyemail": ["admin"],
   "user/createcustomer": ["admin"],
-  "user/resendactivation": ["admin"],
   "user/update": ["admin", "customer", "appuser"],
   "user/delete": ["admin"],
   "storage/uploadfile": ["admin"], // business-logic revert: admin-only upload

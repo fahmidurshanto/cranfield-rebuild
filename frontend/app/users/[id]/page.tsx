@@ -13,7 +13,6 @@ import {
 import {
   Alert,
   Avatar,
-  Badge,
   Button,
   ButtonLink,
   Card,
@@ -126,7 +125,6 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [resending, setResending] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -199,24 +197,6 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
     });
     setUser(data.Data);
     toast("success", `${title} saved.`);
-  }
-
-  async function resendActivation() {
-    setResending(true);
-    setError("");
-    try {
-      await apiFetch("/user/resendActivation", {
-        method: "POST",
-        body: { ItemId: id },
-      });
-      toast("success", `Activation email resent to ${user?.Email}. The previous link no longer works.`);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Resend failed";
-      setError(message);
-      toast("error", message);
-    } finally {
-      setResending(false);
-    }
   }
 
   async function remove() {
@@ -293,13 +273,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                     {[user.Email, user.Phone, user.NameOfCompany].filter(Boolean).join(" · ") || "—"}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {user.ActivationPending ? (
-                      <Badge tone="gold" dot>
-                        Pending activation
-                      </Badge>
-                    ) : (
-                      <StatusBadge active={user.Active} />
-                    )}
+                    <StatusBadge active={user.Active} />
                     <RoleBadges roles={user.Roles} />
                   </div>
                 </div>
@@ -320,32 +294,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
               </div>
             </section>
 
-            {isAdmin && user.ActivationPending && (
-              <Card>
-                <div className="flex flex-wrap items-center gap-4 px-5 py-5 sm:px-6">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-[15px] font-bold text-navy-950">
-                      Waiting for the customer to set a password
-                    </h3>
-                    <p className="mt-0.5 text-sm text-slate-500">
-                      This account cannot sign in yet. The activation email
-                      link works once and expires after 10 days. Resending
-                      sends a fresh link and cancels the previous one.
-                    </p>
-                  </div>
-                  <Button
-                    variant="gold"
-                    loading={resending}
-                    onClick={() => void resendActivation()}
-                  >
-                    {!resending && <IconShield className="h-4.5 w-4.5" />}
-                    {resending ? "Sending…" : "Resend activation email"}
-                  </Button>
-                </div>
-              </Card>
-            )}
-
-            <form onSubmit={save} className="space-y-6">
+            <form onSubmit={save} autoComplete="off" className="space-y-6">
               <Card>
                 <CardHeader
                   title={isSelf && !isAdmin ? "My details" : "Customer details"}
@@ -358,19 +307,20 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                       <Input
                         id={`f-${key}`}
                         type={type}
-                        autoComplete={key === "Email" ? "email" : key === "Phone" ? "tel" : undefined}
+                        autoComplete="off"
                         value={String(form[key] ?? "")}
                         onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                       />
                     </Field>
                   ))}
                   <Field
-                    label="New password"
+                    label="Password"
                     htmlFor="f-password"
-                    hint="Leave blank to keep the current password."
+                    hint="Leave blank to keep the current password; type a new one (min 8) to change it."
                   >
                     <Input
                       id="f-password"
+                      name="customer-password"
                       type="password"
                       autoComplete="new-password"
                       value={password}

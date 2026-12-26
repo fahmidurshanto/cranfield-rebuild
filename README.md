@@ -54,36 +54,19 @@ Customer sees their own lists read-only and the API rejects customer
 list edits (403). Unknown keys inside a row and lists untouched by a
 profile save are preserved exactly.
 
-Phase 3B: activation/set-password/email + contact sendEmail.
+Phase 3B: contact sendEmail (activation flow reverted 2026-12-26, see
+`docs/BUSINESS-LOGIC-REVERT.md` item 3).
 
-- Admin creates a customer **without** a password (Users → New customer,
-  leave password blank) → account is pending (`Password: null`,
-  `Active: false`, cannot sign in) and an activation email with a
-  single-use set-password link (10-day expiry) is sent. **With** a password
-  creation works exactly as before. Customer detail shows "Pending
-  activation" + **Resend activation email** (resend cancels the old link).
-- Customer opens `/set-password?token=...`, chooses a password (min 8,
-  confirm field), account becomes active, then signs in normally.
-  Invalid/expired/reused links all get the same generic error.
-- Tokens are random, stored only as SHA-256 hashes in the activation store
-  (in-memory locally; Redis in production via `REDIS_URL` — see
-  `backend/.env.example`). Nothing is added to Mongo: no new collection,
-  no new user field; pending = no password yet, as in the old system.
+- Admin creates a customer in Users → New customer and sets the
+  customer's password directly in the form (min 8), exactly as on the
+  live portal. The password is bcrypt-hashed server-side and the
+  customer can sign in immediately. There is no activation email and
+  no set-password link. Editing the customer (Personal) can change the
+  password the same way; leaving it blank keeps the current one.
 - Mail: no `SMTP_HOST` = **preview mode** (local default): nothing is sent,
-  each message is a JSON file in `backend/.mail-preview/` — open the newest
-  file and copy the `set-password` link from `text` to test the flow.
-  Production: set `SMTP_HOST/PORT/USER/PASS/FROM` + `APP_BASE_URL` with new
-  client credentials (never the exposed old ones).
-- `POST /business/sendEmail` (authenticated, incl. the Phase 3C
-  anonymous website token; unauthenticated = 401): saves the exact old `Contact`
-  record, delivers to `CONTACT_RECIPIENT_EMAIL` with the submitter as
-  Reply-To (old code mailed the submitter — open relay, fixed), validation
-  + rate limit + honeypot (`Website` field). Contacts stay write-only, as
-  in the old system (no list endpoint/UI existed).
-
-Local activation test: sign in as admin → New customer, leave password
-blank → open newest `backend/.mail-preview/*.json`, copy the link → set
-password in a private/incognito window → sign in as that customer.
+  each contact message is a JSON file in `backend/.mail-preview/`.
+  Production: set `SMTP_HOST/PORT/USER/PASS/FROM` with new client
+  credentials (never the exposed old ones).
 
 Phase 3C: public signup + anonymous website token + FeatureEndpointMap
 enforcement.
@@ -93,8 +76,8 @@ enforcement.
   immediately with the exact old record shape — Roles
   `["annonymous", "customer", "appuser"]` (spelling as in the data),
   chosen password bcrypt-hashed, `RolesAllowedToRead/Update/Write`
-  `["admin"]` — so the new customer signs in straight away; no activation
-  email (that flow stays for admin-created accounts without a password).
+  `["admin"]` — so the new customer signs in straight away with the
+  password the admin set.
   Payload `Roles`/`Active`/permissions/`_id`/finance fields are ignored
   (allow-listed profile fields only, no role escalation), password
   minimum 8 (old DTO said 6), email stored lowercase with
@@ -115,7 +98,7 @@ enforcement.
   | Endpoint | Anonymous token |
   |---|---|
   | `POST /business/sendEmail` (contact form) | **allowed** (validation + rate limit + honeypot still apply) |
-  | `POST /auth/signup`, `POST /auth/token`, `POST /auth/setPassword` | public already, token not needed |
+  | `POST /auth/signup`, `POST /auth/token` | public already, token not needed |
   | `/auth/me`, `/user/*`, `/storage/*` (profile, users, documents, admin) | **403 denied** |
   | `POST /auth/refresh` | 401 — cannot become a user token |
   | no token on `sendEmail` | 401 as before |
@@ -133,8 +116,8 @@ enforcement.
   (`user/getbyid` + `user/update`: customer/appuser self-access from
   Phase 2; `business/sendemail`: customer/appuser/annonymous contact
   form from 3B/3C). No row for a route = code fallback table mirroring
-  the current guards (`auth/me`, `user/resendactivation`,
-  `storage/getfilesbyuser`, `storage/deletefile`, `/user/:id` aliases),
+  the current guards (`auth/me`, `storage/getfilesbyuser`,
+  `storage/deletefile`, `/user/:id` aliases),
   so nobody must insert rows into the client collection. Unknown route
   = denied (fail closed). Toggle: `FEATURE_MAP_ENFORCE` — default ON;
   set `false` to disable this layer instantly (role/ownership guards
@@ -154,8 +137,8 @@ Full write-up: `docs/PHASE3-REPORT.md`.
   whole session family (generic 401 either way). `POST /auth/logout
   { RefreshToken }` revokes server-side; sign-out calls it. Only token
   hashes are stored, in the refresh store (in-memory locally; Redis in
-  production via `REFRESH_STORE`/`REDIS_URL`, same pattern as the
-  activation store; lifetime `REFRESH_TTL_SECONDS`, default the old
+  production via `REFRESH_STORE`/`REDIS_URL`; lifetime
+  `REFRESH_TTL_SECONDS`, default the old
   50,000s). The portal API client refreshes transparently once on a 401
   (single-flight for concurrent calls), retries the original request,
   and only sends the user to /login when the refresh itself fails. The

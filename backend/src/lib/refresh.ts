@@ -17,14 +17,14 @@ import type { TokenInfo } from "./tokens.js";
 //   user must sign in again;
 // - POST /auth/logout revokes the family server-side;
 // - only SHA-256 hashes are stored, so a store leak yields no usable
-//   tokens (same pattern as the Phase 3B activation store);
+//   tokens;
 // - anonymous tokens still get NO refresh token (Phase 3C), so refresh can
 //   never upgrade one into a session. A token whose info has no UserId is
 //   refused here too, defence in depth;
 // - NO Mongo change: refresh state lives only in this store, exactly like
 //   the old Redis keys. Nothing is written to any collection.
 //
-// Store selection (env), mirroring lib/activation.ts:
+// Store selection (env):
 // - default / REFRESH_STORE=memory: in-memory dev store. Sessions do not
 //   survive a backend restart (users sign in again) — fine locally.
 // - REFRESH_STORE=redis or REDIS_URL set: Redis store (production path).
@@ -137,7 +137,7 @@ export function createMemoryRefreshStore(
 }
 
 function createRedisRefreshStore(url: string): RefreshTokenStore {
-  // Lazy connection, same pattern as the activation store: importing this
+  // Lazy connection: importing this
   // module never opens a socket.
   let clientPromise: Promise<any> | null = null;
   const client = () => {

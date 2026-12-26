@@ -4,7 +4,8 @@ import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import nodemailer from "nodemailer";
 
-// Phase 3B mail. Two modes, chosen by env only:
+// Contact-form mail (Phase 3B sendEmail; recipient choice is item 4,
+// still pending client decision). Two modes, chosen by env only:
 //
 // - SMTP mode (production): set SMTP_HOST (+ SMTP_PORT, SMTP_USER, SMTP_PASS,
 //   SMTP_FROM). Mail goes through that server via nodemailer, like the old
@@ -13,12 +14,8 @@ import nodemailer from "nodemailer";
 //   exposed in the old source ZIP.
 // - Preview mode (local dev default, no SMTP_HOST): NOTHING is sent. Each
 //   message is written as JSON to backend/.mail-preview/ (git-ignored;
-//   override with MAIL_PREVIEW_DIR) so the activation link can be opened
-//   locally and tests can read it. This is the only mode used in Phase 3B
-//   local work — no real mail is ever sent from a dev machine by default.
+//   override with MAIL_PREVIEW_DIR) so tests can read it.
 //
-// APP_BASE_URL is the portal origin used in activation links
-// (default http://localhost:3100).
 // CONTACT_RECIPIENT_EMAIL is where contact-form mail is delivered. The old
 // code mailed the submitter's own address (open-relay-ish, audit 01 §7.7);
 // the rebuild delivers to the configured company inbox instead and puts the
@@ -31,9 +28,6 @@ export function mailPreviewDir(): string {
 }
 
 export const isMailPreviewMode = () => !process.env.SMTP_HOST;
-
-const appBaseUrl = () =>
-  (process.env.APP_BASE_URL || "http://localhost:3100").replace(/\/+$/, "");
 
 export const escapeHtml = (value: unknown) =>
   String(value ?? "")
@@ -93,44 +87,6 @@ export async function sendMail(mail: OutgoingMail): Promise<MailResult> {
   });
   await transporter.sendMail({ from, ...mail });
   return { mode: "smtp" };
-}
-
-export function activationLink(token: string): string {
-  return `${appBaseUrl()}/set-password?token=${encodeURIComponent(token)}`;
-}
-
-export async function sendActivationEmail(
-  user: { Email: string; DisplayName?: string | null; FirstName?: string | null },
-  token: string,
-  ttlSeconds: number,
-): Promise<MailResult> {
-  const link = activationLink(token);
-  const name = user.DisplayName || user.FirstName || "there";
-  const days = Math.max(1, Math.round(ttlSeconds / 86400));
-  const subject = "Set your Cranfield Commonwealth Trust portal password";
-  const text = [
-    `Hello ${name},`,
-    "",
-    "An administrator has created your Cranfield Commonwealth Trust customer",
-    "portal account. Set your password using the link below:",
-    "",
-    link,
-    "",
-    `The link works once and expires in ${days} day${days === 1 ? "" : "s"}.`,
-    "If it has expired, ask your administrator to resend the activation email.",
-    "If you were not expecting this email, you can ignore it.",
-  ].join("\n");
-  const html = [
-    `<p>Hello ${escapeHtml(name)},</p>`,
-    "<p>An administrator has created your Cranfield Commonwealth Trust customer",
-    "portal account. Set your password using the link below:</p>",
-    `<p><a href="${escapeHtml(link)}">Set your password</a></p>`,
-    `<p>Or open this address in your browser:<br>${escapeHtml(link)}</p>`,
-    `<p>The link works once and expires in ${days} day${days === 1 ? "" : "s"}.`,
-    "If it has expired, ask your administrator to resend the activation email.",
-    "If you were not expecting this email, you can ignore it.</p>",
-  ].join("\n");
-  return sendMail({ to: user.Email, subject, text, html });
 }
 
 export interface ContactMessage {

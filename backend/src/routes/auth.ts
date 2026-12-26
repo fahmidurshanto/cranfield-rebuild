@@ -14,7 +14,6 @@ import {
   rotateRefreshToken,
 } from "../lib/refresh.js";
 import { pageMeta, parsePaging } from "../lib/pagination.js";
-import { consumeActivationToken } from "../lib/activation.js";
 import { rateLimit } from "../lib/rateLimit.js";
 import { featureMap } from "../lib/featureMap.js";
 
@@ -100,14 +99,14 @@ authRouter.post("/login", login);
 //   Roles ["annonymous", "customer", "appuser"] (spelling as in the data),
 //   Active: true immediately with the caller-chosen password bcrypt-hashed
 //   (cost 10), RolesAllowedToRead/Update/Write ["admin"], DisplayName
-//   defaults to "First Last". No activation step on this admin path
-//   (activation belongs to admin createCustomer without a password).
+//   defaults to "First Last". The admin sets the password directly, as
+//   on the live portal (business-logic revert item 3).
 // Hardening over the old endpoint, without changing the stored record:
 //   - Roles/Active/permissions/_id/finance fields in the payload are
 //     IGNORED (allow-listed profile fields only) — no role escalation
 //     even if the caller sends Roles: ["admin"] (the old DTO required a
 //     Roles field and then ignored it; here it is simply not read).
-//   - Password minimum 8 (old DTO said 6; 3B set-password already uses 8).
+//   - Password minimum 8 (old DTO said 6; createCustomer uses 8 too).
 //   - Email stored trimmed + lowercase, duplicate check case-insensitive.
 //     Duplicate still answers 409 "Email already exists" exactly like the
 //     old signup and admin createCustomer — that does reveal that an
@@ -379,50 +378,6 @@ authRouter.get(
     return res.json({ IsSuccess: true, Data: await loginStats() });
   },
 );
-
-// Phase 3B: POST /auth/setPassword — old path/body { ActivationId, Password }
-// (`token` accepted as an alias for the portal link). Public by design: the
-// single-use, expiring, hashed activation token IS the credential. Every
-// failure (unknown / expired / already used / account gone / password
-// already set) returns the same generic message — no account enumeration.
-// Unlike the old flow, success also sets Active=true (old code left the
-// account inactive, so the customer still could not log in) and clears the
-// legacy ActivationId fields if an old row still carries them.
-const setPasswordLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 20 });
-const ACTIVATION_GENERIC = {
-  message:
-    "This activation link is invalid or has expired. Ask your administrator to resend the activation email.",
-};
-
-authRouter.post("/setPassword", setPasswordLimit, async (req, res) => {
-  const body = req.body || {};
-  const token = String(body.ActivationId || body.token || body.Token || "");
-  const password = typeof body.Password === "string" ? body.Password : "";
-  if (!token) return res.status(400).json(ACTIVATION_GENERIC);
-  if (password.length < 8) {
-    return res
-      .status(400)
-      .json({ message: "Password must be at least 8 characters" });
-  }
-
-  const userId = await consumeActivationToken(token);
-  if (!userId) return res.status(400).json(ACTIVATION_GENERIC);
-
-  const user: any = await User.findOne({ _id: userId }).lean();
-  if (!user || user.Password) return res.status(400).json(ACTIVATION_GENERIC);
-
-  await User.updateOne(
-    { _id: userId },
-    {
-      $set: { Password: await bcrypt.hash(password, 10), Active: true },
-      $unset: { ActivationId: "", ActivationIdExpiry: "" },
-    },
-  );
-  return res.json({
-    IsSuccess: true,
-    Data: { Message: "Password set. You can now sign in." },
-  });
-});
 
 // Profile of the signed-in account. Anonymous website token: 403
 // (requireUserAuth) — it has no account to describe.
