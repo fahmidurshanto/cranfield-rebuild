@@ -23,16 +23,15 @@ storageRouter.use(requireUserAuth);
 
 const isAdmin = (req: Request) => (req.auth?.Roles || []).includes("admin");
 
-// Business-logic revert (2026-12-25): document upload/delete are
-// administrator-only. Customers list/download only documents whose
-// IdsAllowedToRead contains their own id. Guard runs before multer so a
-// denied customer upload never writes a temp file.
-function requireAdmin(req: Request, res: Response, next: NextFunction) {
-  if (!isAdmin(req)) {
-    return res.status(403).json({ message: "Forbidden: administrators only" });
-  }
-  return next();
-}
+// Business logic (restored 2026-12-27, superseding the 2026-12-25
+// admin-only revert): the old Angular portal showed upload + delete on
+// the customer's own Documents page with no role check, so customers
+// upload/delete their OWN documents again — but with guards the old
+// system lacked: auth required (router-level requireUserAuth), a
+// customer may only upload for themselves (403 otherwise, temp file
+// cleaned up), and delete only passes canAccess (own id in
+// IdsAllowedToRead, or admin); another customer's document is 404,
+// never the old commented-out-guard open endpoint.
 
 // Upload root: SRORAGE_LOCATION (old spelling) or UPLOAD_DIR, else
 // backend/uploads (git-ignored). Local dev therefore never writes elsewhere.
@@ -179,9 +178,9 @@ async function listFiles(req: Request, res: Response, forcedUserId?: string) {
 }
 
 // POST /storage/uploadFile (multipart: file + customerId)
-// Administrator-only (business-logic revert): admin uploads for a customer;
-// customers cannot upload, including for themselves.
-storageRouter.post("/uploadFile", requireAdmin, featureMap("storage/uploadfile"), uploadMiddleware, async (req: Request, res: Response) => {
+// Admin uploads for a customer; a customer uploads only for themselves
+// (old Angular behaviour, restored 2026-12-27 with ownership guard).
+storageRouter.post("/uploadFile", featureMap("storage/uploadfile"), uploadMiddleware, async (req: Request, res: Response) => {
   const tmpPath = (req as any).file?.path as string | undefined;
   const cleanupTmp = async () => {
     if (tmpPath) await unlink(tmpPath).catch(() => undefined);
@@ -195,6 +194,10 @@ storageRouter.post("/uploadFile", requireAdmin, featureMap("storage/uploadfile")
       return res.status(400).json({ message: "Invalid file name" });
     }
     const requestedCustomer = String(req.body?.customerId || "").trim();
+    if (!isAdmin(req) && requestedCustomer && requestedCustomer !== req.auth!.UserId) {
+      await cleanupTmp();
+      return res.status(403).json({ message: "Forbidden: customers can only upload their own documents" });
+    }
     const customerId = requestedCustomer || req.auth!.UserId;
     const target = await User.findOne({ _id: customerId }, { _id: 1 }).lean<any>();
     if (!target) {
@@ -216,7 +219,7 @@ storageRouter.post("/uploadFile", requireAdmin, featureMap("storage/uploadfile")
       FileLocation: folder + path.sep,
       FileSize: file.size,
       RolesAllowedToRead: ["admin"],
-      RolesAllowedToDelete: ["admin"],
+      RolesAllowedToDelete: ["admin", "customer"], // ownership still via IdsAllowedToRead
       IdsAllowedToRead: idsAllowed,
     });
     return res.status(201).json({
@@ -284,6 +287,7 @@ async function deleteFile(req: Request, res: Response) {
   });
 }
 
-// Old GET delete path kept + REST DELETE alias; both administrator-only.
-storageRouter.get("/deleteFile/:fileId", requireAdmin, featureMap("storage/deletefile"), deleteFile);
-storageRouter.delete("/deleteFile/:fileId", requireAdmin, featureMap("storage/deletefile"), deleteFile);
+// Old GET delete path kept + REST DELETE alias. Auth + canAccess inside
+// deleteFile: admin any document, customer only their own (else 404).
+storageRouter.get("/deleteFile/:fileId", featureMap("storage/deletefile"), deleteFile);
+storageRouter.delete("/deleteFile/:fileId", featureMap("storage/deletefile"), deleteFile);

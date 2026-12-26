@@ -66,11 +66,11 @@ export const FALLBACK_ROLES: Record<string, string[]> = {
   "user/createcustomer": ["admin"],
   "user/update": ["admin", "customer", "appuser"],
   "user/delete": ["admin"],
-  "storage/uploadfile": ["admin"], // business-logic revert: admin-only upload
+  "storage/uploadfile": ["admin", "customer", "appuser"], // own-document upload (2026-12-27)
   "storage/getfiles": ["admin", "customer", "appuser"],
   "storage/getfilesbyuser": ["admin", "customer", "appuser"],
   "storage/getfile": ["admin", "customer", "appuser"],
-  "storage/deletefile": ["admin"], // business-logic revert: admin-only delete
+  "storage/deletefile": ["admin", "customer", "appuser"], // own-document delete (2026-12-27)
   "business/sendemail": ["admin", "customer", "appuser", "annonymous"],
 };
 
@@ -80,6 +80,12 @@ export const SUPPLEMENT_ROLES: Record<string, string[]> = {
   "user/getbyid": ["customer", "appuser"], // customer reads own record (Phase 2)
   "user/update": ["customer", "appuser"], // customer edits own profile (Phase 2)
   "business/sendemail": ["customer", "appuser", "annonymous"], // contact form (3B/3C)
+  // Old Angular customer upload/delete restored 2026-12-27: seeded map
+  // has storage/uploadFile->appuser and no deleteFile row; supplements
+  // keep the approved own-document behaviour even if production rows
+  // differ. Ownership (own id only) is enforced in routes/storage.ts.
+  "storage/uploadfile": ["customer", "appuser"],
+  "storage/deletefile": ["customer", "appuser"],
 };
 
 const norm = (value: string) => value.trim().replace(/^\/+/, "").toLowerCase();

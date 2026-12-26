@@ -1,4 +1,4 @@
-# Business-logic reverts 1+2 (2026-12-25) and 3 (2026-12-26)
+# Business-logic reverts 1+2 (2026-12-25), 3 (2026-12-26), item 1 restored (2026-12-27)
 
 Fahmidur decision: Cranfield is a long-established business; maintain its
 business logic. Two extra features added during the rebuild were reverted.
@@ -85,3 +85,34 @@ create with password signs in immediately, no mail written, duplicate
 409, customer create 403, activation endpoints 404, blank-vs-filled
 password edit), frontend lint/typecheck/build. See commit message for
 counts.
+
+## 4. Customer document upload/delete — restored (2026-12-27)
+
+Supersedes section 1 above. Fahmidur re-examined the old Angular portal
+directly: the customer dashboard Documents card opens the same
+ContactDocumentComponent as admin, with upload (+) and delete buttons
+and no role check. His decision: do it the old way ("taile tai kor").
+
+Restored, with the guards the old system lacked:
+- Backend POST /storage/uploadFile: admin uploads for a customer; a
+  customer uploads only for themselves (another customerId is 403,
+  temp file cleaned up). Auth required; file type/size/path safety
+  unchanged.
+- Backend GET|DELETE /storage/deleteFile/:id: admin any document;
+  customer only their own (IdsAllowedToRead contains their id),
+  otherwise 404. The old commented-out delete guard is NOT restored —
+  unauthenticated upload/delete are 401.
+- FeatureEndpointMap: seeded rows untouched (storage/uploadFile ->
+  appuser, no deleteFile row). Fallback roles for upload/delete now
+  include customer/appuser, plus documented supplements so the
+  approved own-document behaviour holds even if production rows
+  differ; ownership is still enforced in the handler. Item 5
+  (confirm production map rows) remains pending client decision.
+- Customer UI: upload card + delete button/confirm on My documents;
+  dashboard "Upload document" button is now valid. Admin UI unchanged.
+
+Verification: backend tests (customer own upload/list/download/delete
+pass, other-customer upload 403, other-customer delete 404,
+unauthenticated upload/delete 401, feature-map supplement/fallback),
+frontend lint/typecheck/build, live proof test with a temporary
+customer cleaned up afterwards (counts back to 143/3/175).

@@ -402,6 +402,21 @@ test("feature map decision rules and toggle (unit, in-memory override)", async (
   assert.equal(supplement.allowed, true);
   assert.equal(supplement.source, "map+supplement");
 
+  // Restored customer own-document upload/delete (2026-12-27):
+  // supplement allows customer even against an admin-only map row;
+  // ownership itself is enforced in the storage handler.
+  const ownUpload = decideFeatureAccess("storage/uploadfile", ["customer", "appuser"], [
+    { APIToAccess: "storage/uploadFile", RoleName: "admin" },
+  ]);
+  assert.equal(ownUpload.allowed, true, "customer upload supplement");
+  const ownDelete = decideFeatureAccess("storage/deletefile", ["customer", "appuser"], [
+    { APIToAccess: "storage/deleteFile", RoleName: "admin" },
+  ]);
+  assert.equal(ownDelete.allowed, true, "customer delete supplement");
+  const deleteFallback = decideFeatureAccess("storage/deletefile", ["customer"], []);
+  assert.equal(deleteFallback.allowed, true, "no deleteFile row: fallback allows customer");
+  assert.equal(deleteFallback.source, "fallback");
+
   const unknown = decideFeatureAccess("no/such-route", ["admin"], []);
   assert.equal(unknown.allowed, false, "unknown route fails closed");
   assert.equal(unknown.source, "none");

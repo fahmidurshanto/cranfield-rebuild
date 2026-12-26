@@ -218,7 +218,7 @@ test("upload -> list -> download bytes match -> cross-user denied -> delete", as
   const otherDl = await api(`/storage/getFile/${fileId}`, {}, customerToken);
   assert.equal(otherDl.status, 404);
   const otherDel = await api(`/storage/deleteFile/${fileId}`, { method: "DELETE" }, customerToken);
-  assert.equal(otherDel.status, 403, "delete is administrator-only");
+  assert.equal(otherDel.status, 404, "customer cannot delete another customer's document");
 
   // Customer uploading for someone else is forbidden.
   const badForm = new FormData();
@@ -240,14 +240,32 @@ test("upload -> list -> download bytes match -> cross-user denied -> delete", as
   const noFile = await api("/storage/uploadFile", { method: "POST", body: emptyForm }, adminToken);
   assert.equal(noFile.status, 400);
 
-  // Business-logic revert: a customer cannot upload even their own
-  // document, and cannot delete a document shared with them.
+  // Old Angular behaviour restored 2026-12-27: a customer uploads and
+  // deletes their OWN document (ownership guard, auth required).
   const ownForm = new FormData();
   ownForm.append("file", new Blob(["own doc\n"], { type: "text/plain" }), "own-note.txt");
   const ownUp = await api("/storage/uploadFile", { method: "POST", body: ownForm }, tempToken);
-  assert.equal(ownUp.status, 403, "customer upload forbidden (admin-only)");
-  const ownDel = await api(`/storage/deleteFile/${fileId}`, { method: "DELETE" }, tempToken);
-  assert.equal(ownDel.status, 403, "customer delete forbidden (admin-only)");
+  assert.equal(ownUp.status, 201, "customer uploads own document");
+  const ownFileId = ownUp.body.Data.FileId;
+  assert.ok(ownUp.body.Data.IdsAllowedToRead.includes(tempId));
+  const ownListAfter = await api("/storage/getFiles", {}, tempToken);
+  assert.ok(ownListAfter.body.Data.some((f: any) => f.ItemId === ownFileId));
+  const ownDl = await api(`/storage/getFile/${ownFileId}`, {}, tempToken);
+  assert.equal(ownDl.status, 200);
+  assert.equal(ownDl.text, "own doc\n");
+  const ownDel = await api(`/storage/deleteFile/${ownFileId}`, { method: "DELETE" }, tempToken);
+  assert.equal(ownDel.status, 200, "customer deletes own document");
+  const ownGone = await api(`/storage/getFile/${ownFileId}`, {}, tempToken);
+  assert.equal(ownGone.status, 404);
+
+  // Unauthenticated upload/delete stay blocked (old delete guard was
+  // commented out; never restore that).
+  const anonForm = new FormData();
+  anonForm.append("file", new Blob(["x"], { type: "text/plain" }), "anon.txt");
+  const anonUp = await api("/storage/uploadFile", { method: "POST", body: anonForm });
+  assert.equal(anonUp.status, 401, "unauthenticated upload blocked");
+  const anonDel = await api(`/storage/deleteFile/${fileId}`, { method: "DELETE" });
+  assert.equal(anonDel.status, 401, "unauthenticated delete blocked");
 
   const del = await api(`/storage/deleteFile/${fileId}`, { method: "DELETE" }, adminToken);
   assert.equal(del.status, 200);

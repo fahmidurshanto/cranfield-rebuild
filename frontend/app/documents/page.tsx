@@ -250,21 +250,22 @@ function DocumentsInner() {
           description={
             isAdmin
               ? "Customer documents on the existing file records."
-              : "Documents shared with you by your Cranfield administrator. You can view and download them here."
+              : "Your documents. You can upload, view, download and delete your own documents here."
           }
         />
 
         {error && <Alert>{error}</Alert>}
 
-        {/* Business-logic revert: upload is administrator-only.
-            Customers see/download only their own documents below. */}
-        {isAdmin && (
+        {/* Old Angular behaviour restored 2026-12-27: customers upload
+            their own documents; admins pick the customer. */}
         <Card className="overflow-hidden">
           <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
             <h2 className="text-[15px] font-bold tracking-tight text-navy-950">Upload document</h2>
             <p className="mt-0.5 text-[13px] text-slate-500">
-              PDF, image, Office, txt or csv, up to 10 MB. The selected
-              customer will see it in their portal.
+              PDF, image, Office, txt or csv, up to 10 MB.
+              {isAdmin
+                ? " The selected customer will see it in their portal."
+                : " It will be added to your documents."}
             </p>
           </div>
           <form onSubmit={upload} className="space-y-4 px-5 py-5 sm:px-6">
@@ -375,7 +376,6 @@ function DocumentsInner() {
             </div>
           </form>
         </Card>
-        )}
 
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
@@ -421,7 +421,7 @@ function DocumentsInner() {
                   ? filterUser
                     ? "This customer has no documents on record. Upload one above."
                     : "Upload the first document above and it will appear here."
-                  : "Documents shared by your Cranfield administrator will appear here."
+                  : "Upload your first document above and it will appear here."
               }
             />
           ) : (
@@ -492,18 +492,16 @@ function DocumentsInner() {
                             {downloadingId !== f.ItemId && <IconDownload className="h-4 w-4" />}
                             <span className="hidden sm:inline">Download</span>
                           </Button>
-                          {isAdmin && (
-                            <Button
-                              variant="dangerGhost"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() => setPendingDelete(f)}
-                              aria-label={`Delete ${f.FileName}`}
-                            >
-                              <IconTrash className="h-4 w-4" />
-                              <span className="hidden sm:inline">Delete</span>
-                            </Button>
-                          )}
+                          <Button
+                            variant="dangerGhost"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => setPendingDelete(f)}
+                            aria-label={`Delete ${f.FileName}`}
+                          >
+                            <IconTrash className="h-4 w-4" />
+                            <span className="hidden sm:inline">Delete</span>
+                          </Button>
                         </span>
                       </Td>
                     </Tr>
@@ -531,7 +529,7 @@ function DocumentsInner() {
       </div>
 
       <ConfirmDialog
-        open={isAdmin && Boolean(pendingDelete)}
+        open={Boolean(pendingDelete)}
         title="Delete document?"
         message={`Delete ${pendingDelete?.FileName || "this document"}? The file and its record will be removed.`}
         confirmLabel="Delete document"
