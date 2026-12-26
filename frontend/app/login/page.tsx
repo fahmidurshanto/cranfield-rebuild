@@ -17,6 +17,19 @@ import {
   Input,
 } from "@/components/ui";
 
+const DEMO_ACCOUNTS = [
+  [
+    "Admin",
+    process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL || "admin@local.test",
+    process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD || "Admin@12345",
+  ],
+  [
+    "Customer",
+    process.env.NEXT_PUBLIC_DEMO_CUSTOMER_EMAIL || "customer@local.test",
+    process.env.NEXT_PUBLIC_DEMO_CUSTOMER_PASSWORD || "Customer@12345",
+  ],
+] as const;
+
 const HIGHLIGHTS = [
   {
     icon: <IconShield className="h-5 w-5" />,
@@ -198,10 +211,7 @@ export default function LoginPage() {
                 Local demo — tap to fill
               </p>
               <div className="mt-2.5 flex flex-wrap gap-2">
-                {[
-                  ["Admin", "admin@local.test", "Admin@12345"],
-                  ["Customer", "customer@local.test", "Customer@12345"],
-                ].map(([label, demoEmail, demoPassword]) => (
+                {DEMO_ACCOUNTS.map(([label, demoEmail, demoPassword]) => (
                   <button
                     key={label}
                     type="button"
