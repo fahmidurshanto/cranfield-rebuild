@@ -216,9 +216,11 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
   const displayName = user?.DisplayName || user?.Email || "Customer";
 
   return (
-    <AppShell>
-      <div className="stagger space-y-6">
+    <AppShell
+      compactHero
+      hero={
         <PageHeader
+          tone="hero"
           eyebrow={isSelf && !isAdmin ? "My account" : "Customers"}
           title={loading ? "Customer" : isSelf && !isAdmin ? "My profile" : "Customer profile"}
           description={
@@ -228,11 +230,14 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
           }
           actions={
             <ButtonLink href={isAdmin ? "/users" : "/documents"} variant="secondary">
-              <IconArrowLeft className="h-4.5 w-4.5" />
+              <IconArrowLeft className="h-4.5 w-4.5 text-gold-600" />
               {isAdmin ? "Back to customers" : "Back to documents"}
             </ButtonLink>
           }
         />
+      }
+    >
+      <div className="stagger space-y-6">
 
         {error && <Alert>{error}</Alert>}
         {loading && <DetailSkeleton />}
@@ -244,7 +249,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
               title="Customer not found"
               description="This record may have been removed, or you may not have access to it."
               action={
-                <ButtonLink href={isAdmin ? "/users" : "/documents"}>
+                <ButtonLink href={isAdmin ? "/users" : "/documents"} variant="gold">
                   {isAdmin ? "Back to customers" : "Go to documents"}
                 </ButtonLink>
               }
@@ -254,22 +259,18 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
 
         {user && (
           <>
-            <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-800 via-navy-900 to-navy-950 shadow-lift">
-              <div
+            <section className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
+              <span
                 aria-hidden="true"
-                className="absolute inset-0"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(420px 220px at 92% -30%, rgb(199 156 61 / 0.35), transparent 65%), radial-gradient(360px 240px at -10% 120%, rgb(55 93 136 / 0.45), transparent 65%)",
-                }}
+                className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-gold-300 via-gold-500 to-gold-300"
               />
               <div className="relative flex flex-wrap items-center gap-5 px-6 py-6 sm:px-8">
-                <Avatar name={displayName} email={user.Email} size="lg" className="ring-white/25" />
+                <Avatar name={displayName} email={user.Email} size="lg" className="ring-gold-200" />
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate font-display text-2xl font-bold tracking-tight text-white">
+                  <h2 className="truncate font-display text-2xl font-bold tracking-tight text-navy-950">
                     {displayName}
                   </h2>
-                  <p className="mt-0.5 truncate text-sm text-navy-200">
+                  <p className="mt-0.5 truncate text-sm text-slate-500">
                     {[user.Email, user.Phone, user.NameOfCompany].filter(Boolean).join(" · ") || "—"}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -285,7 +286,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(true)}
-                      className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/20 px-4 text-sm font-semibold text-red-200 transition-all duration-200 hover:border-red-300/60 hover:bg-red-500/10 hover:text-red-100"
+                      className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 text-sm font-semibold text-red-700 transition-all duration-200 hover:border-red-300 hover:bg-red-50"
                     >
                       <IconTrash className="h-4.5 w-4.5" /> Delete
                     </button>
@@ -299,7 +300,11 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                 <CardHeader
                   title={isSelf && !isAdmin ? "My details" : "Customer details"}
                   description="Core contact and identity fields"
-                  action={<IconUser className="h-5 w-5 text-navy-300" />}
+                  action={
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-100 text-gold-700">
+                      <IconUser className="h-5 w-5" />
+                    </span>
+                  }
                 />
                 <div className="grid gap-4 px-5 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
                   {CORE_FIELDS.map(([key, label, type]) => (
@@ -347,7 +352,11 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                       ? "Managed by Cranfield administrators"
                       : "Managed by your Cranfield administrator — read only for you"
                   }
-                  action={<IconShield className="h-5 w-5 text-navy-300" />}
+                  action={
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-100 text-gold-700">
+                      <IconShield className="h-5 w-5" />
+                    </span>
+                  }
                 />
                 <div className="grid gap-4 px-5 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
                   {TRUST_FIELDS.map(([key, label]) => (
@@ -364,12 +373,12 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                 </div>
               </Card>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-3.5 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-200 bg-white px-5 py-3.5 shadow-[inset_3px_0_0_var(--color-gold-500)]">
                 <p className="flex items-center gap-2 text-[13px] text-slate-500">
                   <IconFile className="h-4 w-4 text-gold-600" />
                   Profile save leaves the embedded lists below untouched — each list saves separately.
                 </p>
-                <Button type="submit" loading={busy} size="lg">
+                <Button type="submit" variant="gold" loading={busy} size="lg">
                   {!busy && <IconCheck className="h-4.5 w-4.5" />}
                   {busy ? "Saving…" : "Save changes"}
                 </Button>

@@ -65,7 +65,7 @@ function ActiveToggle({
         onClick={() => onChange(!active)}
         className={cn(
           "relative h-6.5 w-11.5 shrink-0 cursor-pointer rounded-full transition-colors duration-200",
-          active ? "bg-navy-800 hover:bg-navy-700" : "bg-slate-300 hover:bg-slate-400",
+          active ? "bg-gold-500 hover:bg-gold-400" : "bg-slate-300 hover:bg-slate-400",
         )}
       >
         <span
@@ -79,7 +79,7 @@ function ActiveToggle({
       <span
         className={cn(
           "w-14 text-[13px] font-semibold",
-          active ? "text-emerald-700" : "text-slate-500",
+          active ? "text-gold-700" : "text-slate-500",
         )}
       >
         {active ? "Active" : "Inactive"}
@@ -218,7 +218,7 @@ export function EmbeddedListEditor({
             {rows.map((row, i) => (
               <li
                 key={String(row._id || i)}
-                className="flex items-center justify-between gap-4 px-5 py-3 sm:px-6"
+                className="flex items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-gold-100/40 sm:px-6"
               >
                 <span className="min-w-0 truncate text-sm font-medium text-slate-900">
                   {row.FieldName || "—"}
@@ -255,7 +255,7 @@ export function EmbeddedListEditor({
       )}
 
       {!rows.length ? (
-        <div className="mx-5 my-5 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-5 py-8 text-center sm:mx-6">
+        <div className="mx-5 my-5 rounded-2xl border border-dashed border-gold-300 bg-gold-100/40 px-5 py-8 text-center sm:mx-6">
           <p className="text-sm font-semibold text-navy-950">No entries yet</p>
           <p className="mx-auto mt-1 max-w-xs text-[13px] text-slate-500">
             Add the first entry below, then save this list.
@@ -266,7 +266,7 @@ export function EmbeddedListEditor({
           <div
             aria-hidden="true"
             className={cn(
-              "hidden gap-2.5 px-5 pt-4 pb-1 text-[11px] font-bold tracking-[0.12em] text-slate-400 uppercase sm:grid sm:px-6",
+              "hidden gap-2.5 px-5 pt-4 pb-1 text-[11px] font-bold tracking-[0.12em] text-gold-700 uppercase sm:grid sm:px-6",
               rowGrid,
             )}
           >
@@ -302,7 +302,7 @@ export function EmbeddedListEditor({
                   <div className="relative min-w-0">
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[11px] font-bold tracking-wide text-slate-400"
+                      className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[11px] font-bold tracking-wide text-gold-600"
                     >
                       USD
                     </span>
@@ -345,7 +345,7 @@ export function EmbeddedListEditor({
         </>
       )}
 
-      <div className="flex flex-wrap items-center gap-2.5 border-t border-slate-100 bg-slate-50/60 px-5 py-3.5 sm:px-6">
+      <div className="flex flex-wrap items-center gap-2.5 border-t border-slate-100 bg-navy-50/50 px-5 py-3.5 sm:px-6">
         <Button
           variant="secondary"
           size="sm"
@@ -353,7 +353,7 @@ export function EmbeddedListEditor({
           onClick={addRow}
           disabled={busy}
         >
-          <IconPlus className="h-4 w-4" /> Add row
+          <IconPlus className="h-4 w-4 text-gold-600" /> Add row
         </Button>
         <span className="hidden text-xs text-slate-400 md:inline">
           This list saves separately.
@@ -369,6 +369,7 @@ export function EmbeddedListEditor({
             Discard
           </Button>
           <Button
+            variant="gold"
             size="sm"
             aria-label={`Save ${title}`}
             onClick={save}

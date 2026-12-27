@@ -31,9 +31,12 @@ export function CardHeader({
         className,
       )}
     >
-      <div className="min-w-0">
-        <h2 className="text-[15px] font-bold tracking-tight text-navy-950">{title}</h2>
-        {description && <p className="mt-0.5 text-[13px] text-slate-500">{description}</p>}
+      <div className="flex min-w-0 items-stretch gap-3">
+        <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-gradient-to-b from-gold-300 to-gold-500" />
+        <div className="min-w-0">
+          <h2 className="font-display text-[17px] font-bold tracking-tight text-navy-950">{title}</h2>
+          {description && <p className="mt-0.5 text-[13px] text-slate-500">{description}</p>}
+        </div>
       </div>
       {action}
     </div>
@@ -54,7 +57,11 @@ export function StatCard({
   accent?: boolean;
 }) {
   return (
-    <Card className="group p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift sm:p-6">
+    <Card className="group relative overflow-hidden p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift sm:p-6">
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-gold-300 via-gold-500 to-gold-300"
+      />
       <div className="flex items-start justify-between gap-3">
         <p className="text-[11px] font-bold tracking-[0.14em] text-slate-500 uppercase">{label}</p>
         <span

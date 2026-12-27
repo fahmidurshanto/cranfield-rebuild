@@ -157,9 +157,8 @@ export default function UsersPage() {
 
   if (!isAdmin) {
     return (
-      <AppShell>
+      <AppShell compactHero hero={<PageHeader tone="hero" eyebrow="Customers" title="Customers" />}>
         <div className="stagger space-y-6">
-          <PageHeader eyebrow="Customers" title="Customers" />
           <Card>
             <EmptyState
               icon={<IconUsers className="h-7 w-7" />}
@@ -168,7 +167,7 @@ export default function UsersPage() {
               action={
                 <div className="flex flex-wrap justify-center gap-2.5">
                   {me?.id && (
-                    <ButtonLink href={`/users/${me.id}`}>
+                    <ButtonLink href={`/users/${me.id}`} variant="gold">
                       <IconUser className="h-4.5 w-4.5" /> My profile
                     </ButtonLink>
                   )}
@@ -185,18 +184,23 @@ export default function UsersPage() {
   }
 
   return (
-    <AppShell>
-      <div className="stagger space-y-6">
+    <AppShell
+      compactHero
+      hero={
         <PageHeader
+          tone="hero"
           eyebrow="Customers"
           title="Customers"
           description="Customer accounts on the existing user records — same fields, same roles."
           actions={
-            <Button onClick={() => setShowCreate(true)}>
+            <Button variant="gold" size="lg" onClick={() => setShowCreate(true)}>
               <IconPlus className="h-4.5 w-4.5" /> New customer
             </Button>
           }
         />
+      }
+    >
+      <div className="stagger space-y-6">
 
         {error && <Alert>{error}</Alert>}
 
@@ -210,7 +214,7 @@ export default function UsersPage() {
               }}
             >
               <div className="relative min-w-56 flex-1 sm:max-w-md">
-                <IconSearch className="pointer-events-none absolute top-1/2 left-3.5 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
+                <IconSearch className="pointer-events-none absolute top-1/2 left-3.5 h-4.5 w-4.5 -translate-y-1/2 text-gold-600" />
                 <Input
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
@@ -236,7 +240,7 @@ export default function UsersPage() {
                 Search
               </Button>
             </form>
-            <p className="hidden text-sm font-medium text-slate-500 sm:block" aria-live="polite">
+            <p className="hidden text-sm font-semibold text-navy-800 sm:block" aria-live="polite">
               {loading
                 ? "Loading customers…"
                 : `${total} customer${total === 1 ? "" : "s"}${appliedKeyword ? ` for “${appliedKeyword}”` : ""}`}
@@ -266,7 +270,7 @@ export default function UsersPage() {
                     Clear search
                   </Button>
                 ) : (
-                  <Button onClick={() => setShowCreate(true)}>
+                  <Button variant="gold" onClick={() => setShowCreate(true)}>
                     <IconPlus className="h-4.5 w-4.5" /> New customer
                   </Button>
                 )
@@ -294,7 +298,7 @@ export default function UsersPage() {
                         <Link href={`/users/${u.ItemId}`} className="flex items-center gap-3.5">
                           <Avatar name={name} email={u.Email} />
                           <span className="min-w-0">
-                            <span className="block truncate font-semibold text-navy-950 transition-colors group-hover:text-navy-600">
+                            <span className="block truncate font-semibold text-navy-950 transition-colors group-hover:text-gold-700">
                               {name}
                             </span>
                             <span className="block truncate text-[13px] text-slate-500">
@@ -317,7 +321,7 @@ export default function UsersPage() {
                         <Link
                           href={`/users/${u.ItemId}`}
                           aria-label={`Open ${name}`}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 transition-all duration-200 group-hover:bg-navy-50 group-hover:text-navy-700"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 transition-all duration-200 group-hover:bg-gold-100 group-hover:text-gold-700"
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4.5 w-4.5" aria-hidden="true">
                             <path d="m9 6 6 6-6 6" />
@@ -391,7 +395,7 @@ export default function UsersPage() {
             <Button variant="secondary" onClick={() => setShowCreate(false)} disabled={busy}>
               Cancel
             </Button>
-            <Button type="submit" loading={busy}>
+            <Button type="submit" variant="gold" loading={busy}>
               {!busy && <IconPlus className="h-4.5 w-4.5" />}
               {busy ? "Creating…" : "Create customer"}
             </Button>

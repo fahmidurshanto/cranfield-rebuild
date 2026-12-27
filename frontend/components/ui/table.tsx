@@ -20,7 +20,7 @@ export function TableWrap({
 
 export function Thead({ children }: { children: React.ReactNode }) {
   return (
-    <thead className="border-b border-slate-200 bg-slate-50/80">
+    <thead className="bg-gradient-to-r from-navy-900 to-navy-800">
       <tr>{children}</tr>
     </thead>
   );
@@ -37,7 +37,7 @@ export function Th({
     <th
       scope="col"
       className={cn(
-        "px-4 py-3 text-[11px] sm:px-5 font-bold tracking-[0.12em] whitespace-nowrap text-slate-500 uppercase",
+        "px-4 py-3 text-[11px] sm:px-5 font-bold tracking-[0.12em] whitespace-nowrap text-gold-200 uppercase",
         className,
       )}
     >
@@ -52,7 +52,7 @@ export function Td({ children, className }: { children: React.ReactNode; classNa
 
 export function Tr({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <tr className={cn("border-b border-slate-100 transition-colors last:border-0 hover:bg-navy-50/50", className)}>
+    <tr className={cn("border-b border-slate-100 transition-colors last:border-0 hover:bg-gold-100/40", className)}>
       {children}
     </tr>
   );

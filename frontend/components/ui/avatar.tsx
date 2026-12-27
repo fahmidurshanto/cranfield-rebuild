@@ -4,8 +4,8 @@ const PALETTES = [
   "bg-navy-800 text-gold-300",
   "bg-navy-600 text-navy-50",
   "bg-gold-500 text-navy-950",
-  "bg-teal-700 text-teal-50",
-  "bg-slate-700 text-slate-50",
+  "bg-navy-950 text-gold-200",
+  "bg-gold-200 text-navy-900",
 ];
 
 export function initialsOf(name?: string | null, email?: string | null): string {

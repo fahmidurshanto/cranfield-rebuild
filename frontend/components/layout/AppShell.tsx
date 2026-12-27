@@ -85,10 +85,13 @@ function roleLabel(user: SessionUser | null): string {
 export default function AppShell({
   children,
   hero,
+  compactHero = false,
 }: {
   children: React.ReactNode;
-  /** Optional navy hero band content (dashboard only), under the top bar. */
+  /** Optional navy hero band content, under the top bar. */
   hero?: React.ReactNode;
+  /** Smaller hero band for inner pages (existing page title only). */
+  compactHero?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -291,7 +294,9 @@ export default function AppShell({
           </header>
 
           {hero ? (
-            <div className="pt-10 pb-12 sm:pt-14 sm:pb-16">{hero}</div>
+            <div className={compactHero ? "pt-8 pb-9 sm:pt-10 sm:pb-11" : "pt-10 pb-12 sm:pt-14 sm:pb-16"}>
+              {hero}
+            </div>
           ) : (
             <div className="pb-5" aria-hidden="true" />
           )}
