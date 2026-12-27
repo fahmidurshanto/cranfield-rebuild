@@ -1,19 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { API_URL, saveSession } from "@/lib/auth";
-import { BrandLockup, BrandMark } from "@/components/brand";
+import { BrandMark } from "@/components/brand";
 import {
   Alert,
   Button,
   Field,
   IconEye,
   IconEyeOff,
-  IconFolder,
   IconLock,
-  IconShield,
-  IconUsers,
+  IconUser,
   Input,
 } from "@/components/ui";
 
@@ -30,75 +29,100 @@ const DEMO_ACCOUNTS = [
   ],
 ] as const;
 
-const HIGHLIGHTS = [
-  {
-    icon: <IconShield className="h-5 w-5" />,
-    title: "Records kept exactly as before",
-    text: "Your customer record and trust fields carry over unchanged.",
-  },
-  {
-    icon: <IconFolder className="h-5 w-5" />,
-    title: "Documents in one place",
-    text: "Upload, download and manage your documents securely.",
-  },
-  {
-    icon: <IconUsers className="h-5 w-5" />,
-    title: "Same account, new portal",
-    text: "Sign in with the email and password you already use.",
-  },
-];
+function GeometricPattern() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="absolute inset-0 h-full w-full text-gold-400/25"
+      viewBox="0 0 800 900"
+      preserveAspectRatio="xMidYMid slice"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1"
+    >
+      {/* Fine grid */}
+      {Array.from({ length: 9 }, (_, i) => (
+        <line key={`v${i}`} x1={i * 100} y1="0" x2={i * 100} y2="900" opacity="0.35" />
+      ))}
+      {Array.from({ length: 10 }, (_, i) => (
+        <line key={`h${i}`} x1="0" y1={i * 100} x2="800" y2={i * 100} opacity="0.35" />
+      ))}
+      {/* Interlocking circles, top right */}
+      <circle cx="600" cy="100" r="100" />
+      <circle cx="700" cy="100" r="100" />
+      <circle cx="600" cy="200" r="100" />
+      <circle cx="700" cy="200" r="100" />
+      {/* Interlocking circles, bottom left */}
+      <circle cx="0" cy="700" r="100" />
+      <circle cx="100" cy="700" r="100" />
+      <circle cx="0" cy="800" r="100" />
+      <circle cx="100" cy="800" r="100" />
+      {/* Rotated squares */}
+      <rect x="520" y="20" width="110" height="110" transform="rotate(45 575 75)" opacity="0.6" />
+      <rect x="60" y="600" width="90" height="90" transform="rotate(45 105 645)" opacity="0.6" />
+      <rect x="650" y="650" width="70" height="70" transform="rotate(45 685 685)" opacity="0.45" />
+    </svg>
+  );
+}
 
 function BrandPanel() {
   return (
-    <section className="relative hidden overflow-hidden bg-navy-950 lg:flex lg:w-[46%] lg:flex-col lg:justify-between">
+    <section className="relative hidden overflow-hidden bg-navy-950 lg:flex lg:w-[52%] lg:flex-col lg:justify-between">
       <div
         aria-hidden="true"
         className="absolute inset-0"
         style={{
           backgroundImage:
-            "radial-gradient(640px 420px at 15% -10%, rgb(199 156 61 / 0.28), transparent 65%), radial-gradient(560px 480px at 115% 115%, rgb(55 93 136 / 0.5), transparent 65%)",
+            "linear-gradient(150deg, #132c4a 0%, #0a1c31 55%, #061222 100%), radial-gradient(640px 420px at 85% -10%, rgb(199 156 61 / 0.16), transparent 65%)",
         }}
       />
-      <svg
-        aria-hidden="true"
-        className="absolute -right-24 -bottom-24 h-[420px] w-[420px] text-white/[0.05]"
-        viewBox="0 0 100 100"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="0.6"
-      >
-        {[46, 38, 30, 22, 14].map((r) => (
-          <circle key={r} cx="50" cy="50" r={r} />
-        ))}
-      </svg>
-      <div className="relative px-12 pt-12">
-        <BrandLockup />
+      <GeometricPattern />
+      <div className="relative px-14 pt-14">
+        <span className="flex items-center gap-3.5">
+          <BrandMark className="h-12 w-12 text-gold-300" />
+          <span className="text-[15px] leading-snug font-bold tracking-[0.14em] text-white uppercase">
+            Cranfield
+            <br />
+            Commonwealth
+            <br />
+            Trust Limited
+          </span>
+        </span>
       </div>
-      <div className="relative px-12">
-        <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.22em] text-gold-300 uppercase">
-          <span className="h-px w-8 bg-gold-400" aria-hidden="true" />
-          Customer portal
+      <div className="relative px-14">
+        <p className="text-[12px] font-bold tracking-[0.24em] text-gold-300 uppercase">
+          Secure Trustee &amp; Client Portal
         </p>
-        <h1 className="mt-4 max-w-md font-display text-[42px] leading-[1.12] font-bold tracking-tight text-white">
-          Your trust records, <span className="text-gold-300 italic">beautifully</span> in order.
+        <h1 className="mt-5 max-w-lg font-display text-[46px] leading-[1.14] font-bold tracking-tight text-white">
+          Fiduciary Excellence.
+          <br />
+          Multi-Generational
+          <br />
+          Stewardship.
         </h1>
-        <ul className="mt-10 space-y-5">
-          {HIGHLIGHTS.map((item) => (
-            <li key={item.title} className="flex gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-gold-300">
-                {item.icon}
-              </span>
-              <span>
-                <span className="block text-sm font-bold text-white">{item.title}</span>
-                <span className="mt-0.5 block max-w-sm text-sm text-navy-200">{item.text}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <p className="mt-6 max-w-md text-[15px] leading-relaxed text-navy-100">
+          Access your secure portal to view your trust records, manage your
+          documents, and stay connected with your Cranfield administrator.
+        </p>
       </div>
-      <p className="relative px-12 pb-10 text-xs text-navy-300">
-        Cranfield Commonwealth Trust · Secure sign-in
-      </p>
+      <div className="relative px-14 pb-12">
+        <div className="border-t border-white/15 pt-6 text-[13px] leading-relaxed text-navy-200">
+          <p>
+            Need assistance? Contact us at{" "}
+            <a
+              href="mailto:support@cranfieldcommonwealthtrustltd.com"
+              className="font-semibold text-white hover:text-gold-300"
+            >
+              support@cranfieldcommonwealthtrustltd.com
+            </a>{" "}
+            or{" "}
+            <a href="tel:+61893450828" className="font-semibold text-white hover:text-gold-300">
+              (08) 9345 0828
+            </a>
+            .
+          </p>
+        </div>
+      </div>
     </section>
   );
 }
@@ -132,107 +156,150 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-dvh">
-      <BrandPanel />
-      <section className="relative flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 lg:hidden"
+    <main className="flex min-h-dvh flex-col bg-white">
+      <div className="flex flex-1">
+        <BrandPanel />
+        <section
+          className="relative flex flex-1 items-center justify-center px-4 py-10 sm:px-8"
           style={{
             backgroundImage:
-              "radial-gradient(480px 300px at 50% -10%, rgb(199 156 61 / 0.18), transparent 65%)",
+              "radial-gradient(720px 520px at 70% 0%, rgb(179 199 221 / 0.35), transparent 65%), linear-gradient(180deg, #fbfcfe 0%, #eef3f9 100%)",
           }}
-        />
-        <div className="relative w-full max-w-md animate-fade-up">
-          <div className="mb-8 flex justify-center lg:hidden">
-            <BrandLockup dark />
-          </div>
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-7 shadow-lift sm:p-9">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy-900 text-gold-300 lg:hidden">
-              <BrandMark className="h-8 w-8" />
-            </span>
-            <h2 className="mt-4 font-display text-[28px] font-bold tracking-tight text-navy-950 lg:mt-0">
-              Welcome back
-            </h2>
-            <p className="mt-1.5 text-sm text-slate-500">
-              Sign in to the Commonwealth Trust portal with your existing account.
-            </p>
-
-            <form onSubmit={onSubmit} className="mt-7 space-y-5" noValidate={false}>
-              <Field label="Email address" htmlFor="email">
-                <Input
-                  id="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  autoFocus
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                />
-              </Field>
-              <Field label="Password" htmlFor="password">
-                <div className="relative">
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Your password"
-                    className="pr-12"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-navy-800"
-                  >
-                    {showPassword ? <IconEyeOff className="h-5 w-5" /> : <IconEye className="h-5 w-5" />}
-                  </button>
-                </div>
-              </Field>
-
-              {error && <Alert>{error}</Alert>}
-
-              <Button type="submit" size="lg" loading={busy} className="w-full">
-                {!busy && <IconLock className="h-4.5 w-4.5" />}
-                {busy ? "Signing in…" : "Sign in securely"}
-              </Button>
-            </form>
-
-            <p className="mt-6 text-center text-[13px] text-slate-500">
-              Customer accounts are created by Cranfield administrators.
-            </p>
-
-            <div className="mt-7 rounded-2xl border border-dashed border-gold-300 bg-gold-100/50 px-4 py-3.5">
-              <p className="text-[11px] font-bold tracking-[0.16em] text-gold-700 uppercase">
-                Local demo — tap to fill
+        >
+          <div className="relative w-full max-w-[520px] animate-fade-up">
+            <div className="mb-8 flex justify-center lg:hidden">
+              <span className="flex items-center gap-3">
+                <BrandMark className="h-11 w-11 text-navy-800" />
+                <span className="text-[13px] leading-snug font-bold tracking-[0.14em] text-navy-950 uppercase">
+                  Cranfield
+                  <br />
+                  Commonwealth Trust Limited
+                </span>
+              </span>
+            </div>
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-7 shadow-lift sm:p-10">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-100 text-gold-600">
+                <IconLock className="h-7 w-7" />
+              </span>
+              <h2 className="mt-5 text-center text-[26px] font-bold tracking-tight text-navy-950">
+                Sign In to Your Account
+              </h2>
+              <p className="mx-auto mt-2 max-w-sm text-center text-sm leading-relaxed text-slate-500">
+                Enter your credentials to access the Cranfield Commonwealth
+                secure portal.
               </p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {DEMO_ACCOUNTS.map(([label, demoEmail, demoPassword]) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => {
-                      setEmail(demoEmail);
-                      setPassword(demoPassword);
-                      setError("");
-                    }}
-                    className="min-h-9 cursor-pointer rounded-full border border-gold-300 bg-white px-3.5 text-[13px] font-semibold text-navy-900 transition-all duration-200 hover:-translate-y-px hover:border-gold-500 hover:shadow-sm"
-                  >
-                    {label} · {demoEmail}
-                  </button>
-                ))}
+
+              <form onSubmit={onSubmit} className="mt-8 space-y-5" noValidate={false}>
+                <Field label="Email address" htmlFor="email">
+                  <div className="relative">
+                    <IconUser className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                    <Input
+                      id="email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      autoFocus
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="min-h-12 rounded-lg pl-11"
+                    />
+                  </div>
+                </Field>
+                <Field label="Password" htmlFor="password">
+                  <div className="relative">
+                    <IconLock className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Your password"
+                      className="min-h-12 rounded-lg pr-12 pl-11"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-navy-800"
+                    >
+                      {showPassword ? (
+                        <IconEyeOff className="h-5 w-5" />
+                      ) : (
+                        <IconEye className="h-5 w-5" />
+                      )}
+                    </button>
+                  </div>
+                </Field>
+
+                {error && <Alert>{error}</Alert>}
+
+                <Button
+                  type="submit"
+                  variant="gold"
+                  size="lg"
+                  loading={busy}
+                  className="min-h-12 w-full rounded-lg text-[15px]"
+                >
+                  {!busy && <IconLock className="h-4.5 w-4.5" />}
+                  {busy ? "Signing in…" : "Sign In securely"}
+                </Button>
+              </form>
+
+              <p className="mt-6 text-center text-[13px] text-slate-500">
+                Customer accounts are created by Cranfield administrators.
+              </p>
+
+              <div className="mt-7 rounded-2xl border border-dashed border-gold-300 bg-gold-100/50 px-4 py-3.5">
+                <p className="text-[11px] font-bold tracking-[0.16em] text-gold-700 uppercase">
+                  Local demo — tap to fill
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {DEMO_ACCOUNTS.map(([label, demoEmail, demoPassword]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        setEmail(demoEmail);
+                        setPassword(demoPassword);
+                        setError("");
+                      }}
+                      className="min-h-9 cursor-pointer rounded-full border border-gold-300 bg-white px-3.5 text-[13px] font-semibold text-navy-900 transition-all duration-200 hover:-translate-y-px hover:border-gold-500 hover:shadow-sm"
+                    >
+                      {label} · {demoEmail}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
+            <p className="mt-6 text-center text-xs text-slate-400">
+              Trouble signing in? Contact your Cranfield administrator.
+            </p>
           </div>
-          <p className="mt-6 text-center text-xs text-slate-400">
-            Trouble signing in? Contact your Cranfield administrator.
-          </p>
-        </div>
-      </section>
+        </section>
+      </div>
+      <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-slate-200 bg-white px-6 py-4 text-xs text-slate-500 sm:px-10">
+        <p>
+          © {new Date().getFullYear()} Cranfield Commonwealth Trust Limited. All
+          rights reserved.
+        </p>
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-1">
+          <Link href="/" className="hover:text-navy-800">
+            Home
+          </Link>
+          <Link href="/overview" className="hover:text-navy-800">
+            Overview
+          </Link>
+          <Link href="/services" className="hover:text-navy-800">
+            Services
+          </Link>
+          <Link href="/contact" className="hover:text-navy-800">
+            Contact
+          </Link>
+        </nav>
+      </footer>
     </main>
   );
 }
