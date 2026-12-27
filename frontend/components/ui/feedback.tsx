@@ -66,7 +66,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex animate-fade-in flex-col items-center px-6 py-14 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-navy-50 text-navy-400">
+      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-100 text-gold-700 ring-1 ring-gold-200 ring-inset">
         {icon}
       </span>
       <p className="mt-4 font-display text-lg font-bold text-navy-950">{title}</p>
@@ -77,7 +77,7 @@ export function EmptyState({
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cn("animate-pulse rounded-lg bg-slate-200/80", className)} />;
+  return <div aria-hidden="true" className={cn("animate-pulse rounded-lg bg-navy-100/80", className)} />;
 }
 
 export function TableSkeleton({ rows = 5, cols = 5 }: { rows?: number; cols?: number }) {

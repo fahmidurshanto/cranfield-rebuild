@@ -9,10 +9,10 @@ const VARIANTS: Record<ButtonVariant, string> = {
   primary:
     "bg-navy-800 text-white shadow-sm hover:bg-navy-700 active:bg-navy-900 disabled:bg-navy-300",
   gold:
-    "bg-gold-500 text-navy-950 shadow-sm hover:bg-gold-400 active:bg-gold-600 disabled:bg-gold-200",
+    "bg-gold-500 text-navy-950 shadow-[0_8px_20px_-8px_rgb(199_156_61/0.8)] hover:bg-gold-400 active:bg-gold-600 disabled:bg-gold-200",
   secondary:
-    "border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-navy-300 hover:text-navy-800 active:bg-navy-50",
-  ghost: "text-slate-600 hover:bg-navy-50 hover:text-navy-800 active:bg-navy-100",
+    "border border-slate-300 bg-white text-navy-900 shadow-sm hover:border-gold-400 hover:text-navy-950 active:bg-gold-100/50",
+  ghost: "text-slate-600 hover:bg-gold-100/60 hover:text-navy-900 active:bg-gold-100",
   danger: "bg-red-600 text-white shadow-sm hover:bg-red-500 active:bg-red-700 disabled:bg-red-300",
   dangerGhost:
     "border border-red-200 bg-white text-red-700 hover:border-red-300 hover:bg-red-50 active:bg-red-100",
@@ -101,7 +101,7 @@ export function IconButton({ label, tone = "default", className, children, ...re
         "hover:-translate-y-px active:translate-y-0 disabled:pointer-events-none disabled:opacity-50",
         tone === "danger"
           ? "border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50"
-          : "border-slate-200 text-slate-600 hover:border-navy-300 hover:text-navy-800",
+          : "border-slate-200 text-slate-600 hover:border-gold-400 hover:text-navy-900",
         className,
       )}
       {...rest}
