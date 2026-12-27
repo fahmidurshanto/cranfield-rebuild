@@ -229,9 +229,9 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
               : "Customer record on the existing users collection."
           }
           actions={
-            <ButtonLink href={isAdmin ? "/users" : "/documents"} variant="secondary">
+            <ButtonLink href={isAdmin ? "/users" : "/dashboard"} variant="secondary">
               <IconArrowLeft className="h-4.5 w-4.5 text-gold-600" />
-              {isAdmin ? "Back to customers" : "Back to documents"}
+              {isAdmin ? "Back to customers" : "Back to dashboard"}
             </ButtonLink>
           }
         />
@@ -249,8 +249,8 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
               title="Customer not found"
               description="This record may have been removed, or you may not have access to it."
               action={
-                <ButtonLink href={isAdmin ? "/users" : "/documents"} variant="gold">
-                  {isAdmin ? "Back to customers" : "Go to documents"}
+                <ButtonLink href={isAdmin ? "/users" : "/dashboard"} variant="gold">
+                  {isAdmin ? "Back to customers" : "Go to dashboard"}
                 </ButtonLink>
               }
             />
@@ -279,7 +279,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                   </div>
                 </div>
                 <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
-                  <ButtonLink href={`/documents?userId=${id}`} variant="gold">
+                  <ButtonLink href={`/users/${id}/document`} variant="gold">
                     <IconFolder className="h-4.5 w-4.5" /> Documents
                   </ButtonLink>
                   {isAdmin && !isSelf && (

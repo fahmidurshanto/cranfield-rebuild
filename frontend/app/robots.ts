@@ -10,8 +10,6 @@ export default function robots(): MetadataRoute.Robots {
         "/login",
         "/dashboard",
         "/users",
-        "/documents",
-        "/login-logs",
       ],
     },
     sitemap: "https://cranfieldcommonwealthtrustltd.com/sitemap.xml",

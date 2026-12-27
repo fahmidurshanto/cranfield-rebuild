@@ -1,26 +1,23 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useParams } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import { cn } from "@/lib/cn";
-import { getUser } from "@/lib/auth";
 import {
   apiFetch,
   downloadFile,
   formatBytes,
   type ApiEnvelope,
   type FileRecord,
-  type UserRecord,
 } from "@/lib/api";
 import {
   Alert,
-  Avatar,
   Button,
+  ButtonLink,
   Card,
   ConfirmDialog,
   EmptyState,
-  Field,
   IconDownload,
   IconFile,
   IconFolder,
@@ -28,9 +25,6 @@ import {
   IconUpload,
   IconX,
   PageHeader,
-  PageSkeleton,
-  Pager,
-  Select,
   TableSkeleton,
   TableWrap,
   Td,
@@ -67,19 +61,12 @@ function FileTypeBadge({ fileName }: { fileName: string }) {
   );
 }
 
-function DocumentsInner() {
-  const params = useSearchParams();
-  const me = getUser();
-  const isAdmin = (me?.Roles || []).includes("admin");
+export default function UserDocumentsPage() {
+  const params = useParams<{ id: string }>();
+  const ownerId = params.id;
   const { toast } = useToast();
   const [files, setFiles] = useState<FileRecord[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
-  const [pageSize, setPageSize] = useState(20);
-  const [users, setUsers] = useState<UserRecord[]>([]);
-  const [filterUser, setFilterUser] = useState(params.get("userId") || "");
-  const [uploadUser, setUploadUser] = useState(params.get("userId") || "");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -89,83 +76,58 @@ function DocumentsInner() {
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
 
-  // Phase 3D server pagination: page/limit to the API, customer filter
-  // stays server-side, TotalCount/TotalPages exact.
-  const fetchFiles = useCallback(
-    async (userId: string, pageNo: number, limit: number) => {
-      const q = new URLSearchParams({ page: String(pageNo), limit: String(limit) });
-      if (isAdmin && userId) q.set("userId", userId);
-      const data = await apiFetch<ApiEnvelope<FileRecord[]>>(`/storage/getFiles?${q.toString()}`);
-      return {
-        rows: data.Data || [],
-        total: data.TotalCount ?? (data.Data || []).length,
-        page: data.Page ?? pageNo,
-        totalPages: data.TotalPages ?? 0,
-      };
-    },
-    [isAdmin],
-  );
+  // Per-user documents only (old flow): every file for this customer on
+  // one page, walking the paginated API so nothing caps at 100.
+  const fetchAll = useCallback(async () => {
+    const all: FileRecord[] = [];
+    let pageNo = 1;
+    let pages = 1;
+    let count = 0;
+    while (pageNo <= pages) {
+      const data = await apiFetch<ApiEnvelope<FileRecord[]>>(
+        `/storage/getFiles?userId=${encodeURIComponent(ownerId)}&page=${pageNo}&limit=100`,
+      );
+      all.push(...(data.Data || []));
+      count = data.TotalCount ?? all.length;
+      pages = data.TotalPages ?? 1;
+      pageNo += 1;
+    }
+    return { rows: all, count };
+  }, [ownerId]);
 
-  const applyFiles = useCallback(
-    (result: { rows: FileRecord[]; total: number; page: number; totalPages: number }) => {
-      setFiles(result.rows);
-      setTotal(result.total);
-      setPage(result.page);
-      setTotalPages(result.totalPages);
-    },
-    [],
-  );
-
-  const load = useCallback(
-    (userId: string, pageNo = 1, limit = pageSize) => {
-      setLoading(true);
-      setError("");
-      return fetchFiles(userId, pageNo, limit)
-        .then(applyFiles)
-        .catch((err) => setError(err instanceof Error ? err.message : "Failed to load documents"))
-        .finally(() => setLoading(false));
-    },
-    [fetchFiles, applyFiles, pageSize],
-  );
+  const load = useCallback(() => {
+    setLoading(true);
+    setError("");
+    return fetchAll()
+      .then(({ rows, count }) => {
+        setFiles(rows);
+        setTotal(count);
+      })
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : "Failed to load documents"),
+      )
+      .finally(() => setLoading(false));
+  }, [fetchAll]);
 
   useEffect(() => {
     let cancelled = false;
-    fetchFiles(filterUser, 1, 20)
-      .then((result) => {
-        if (!cancelled) applyFiles(result);
+    fetchAll()
+      .then(({ rows, count }) => {
+        if (cancelled) return;
+        setFiles(rows);
+        setTotal(count);
       })
       .catch((err) => {
-        if (!cancelled) {
+        if (!cancelled)
           setError(err instanceof Error ? err.message : "Failed to load documents");
-        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
-    if (isAdmin) {
-      // Upload/filter dropdown needs every customer: walk the paginated
-      // API (100 per request) instead of silently capping at 100.
-      (async () => {
-        const all: UserRecord[] = [];
-        let pageNo = 1;
-        let pages = 1;
-        while (pageNo <= pages) {
-          const data = await apiFetch<ApiEnvelope<UserRecord[]>>(
-            `/user/get?page=${pageNo}&limit=100`,
-          );
-          all.push(...(data.Data || []));
-          pages = data.TotalPages ?? 1;
-          pageNo += 1;
-        }
-        if (!cancelled) setUsers(all);
-      })().catch(() => undefined);
-    }
     return () => {
       cancelled = true;
     };
-    // Initial load only; filter changes reload explicitly below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fetchAll]);
 
   function pickFile(file: File | null) {
     setSelectedFile(file);
@@ -178,15 +140,11 @@ function DocumentsInner() {
       setError("Choose a file first");
       return;
     }
-    if (isAdmin && !uploadUser) {
-      setError("Select the customer this document belongs to");
-      return;
-    }
     setBusy(true);
     setError("");
     try {
       const form = new FormData();
-      form.append("customerId", isAdmin ? uploadUser : me?.id || "");
+      form.append("customerId", ownerId);
       form.append("file", selectedFile);
       const data = await apiFetch<ApiEnvelope<FileRecord>>("/storage/uploadFile", {
         method: "POST",
@@ -195,7 +153,7 @@ function DocumentsInner() {
       toast("success", `Uploaded ${data.Data.FileName}`);
       pickFile(null);
       if (fileInput.current) fileInput.current.value = "";
-      await load(filterUser, 1);
+      await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -212,7 +170,7 @@ function DocumentsInner() {
       await apiFetch(`/storage/deleteFile/${file.ItemId}`, { method: "DELETE" });
       setPendingDelete(null);
       toast("success", `Deleted ${file.FileName}`);
-      await load(filterUser, files.length === 1 && page > 1 ? page - 1 : page);
+      await load();
     } catch (err) {
       setPendingDelete(null);
       setError(err instanceof Error ? err.message : "Delete failed");
@@ -233,12 +191,6 @@ function DocumentsInner() {
     }
   }
 
-  const ownerOf = (f: FileRecord) => {
-    const owners = (f.Owners || []).filter((o) => o.ItemId !== me?.id || !isAdmin);
-    const shown = owners.length ? owners : f.Owners || [];
-    return shown[0] || null;
-  };
-
   const totalSize = files.reduce((sum, f) => sum + (f.FileSize || 0), 0);
 
   return (
@@ -248,11 +200,12 @@ function DocumentsInner() {
         <PageHeader
           tone="hero"
           eyebrow="Documents"
-          title={isAdmin ? "Documents" : "My documents"}
-          description={
-            isAdmin
-              ? "Customer documents on the existing file records."
-              : "Your documents. You can upload, view, download and delete your own documents here."
+          title="Documents"
+          description="Documents on the existing file records."
+          actions={
+            <ButtonLink href={`/users/${ownerId}`} variant="secondary">
+              Back to customer
+            </ButtonLink>
           }
         />
       }
@@ -270,31 +223,12 @@ function DocumentsInner() {
             <h2 className="font-display text-[17px] font-bold tracking-tight text-navy-950">Upload document</h2>
             <p className="mt-0.5 text-[13px] text-slate-500">
               PDF, image, Office, txt or csv, up to 10 MB.
-              {isAdmin
-                ? " The selected customer will see it in their portal."
-                : " It will be added to your documents."}
+
             </p>
             </div>
           </div>
           <form onSubmit={upload} className="space-y-4 px-5 py-5 sm:px-6">
-            <div className={cn("grid gap-4", isAdmin && "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]")}>
-              {isAdmin && (
-                <Field label="Customer" htmlFor="upload-user">
-                  <Select
-                    id="upload-user"
-                    value={uploadUser}
-                    onChange={(e) => setUploadUser(e.target.value)}
-                    required
-                  >
-                    <option value="">Select customer…</option>
-                    {users.map((u) => (
-                      <option key={u.ItemId} value={u.ItemId}>
-                        {u.DisplayName || u.Email} ({u.Email})
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-              )}
+            <div>
               <div>
                 <span className="mb-1.5 block text-[13px] font-semibold text-navy-900">File</span>
                 <div
@@ -390,33 +324,14 @@ function DocumentsInner() {
             <span aria-hidden="true" className="w-1 shrink-0 self-stretch rounded-full bg-gradient-to-b from-gold-300 to-gold-500" />
             <div>
               <h2 className="font-display text-[17px] font-bold tracking-tight text-navy-950">
-                {isAdmin ? "All documents" : "Your documents"}
+                Documents
               </h2>
               <p className="mt-0.5 text-[13px] text-slate-500" aria-live="polite">
                 {loading
                   ? "Loading documents…"
-                  : `${total} document${total === 1 ? "" : "s"} · ${formatBytes(totalSize)} on this page`}
+                  : `${total} document${total === 1 ? "" : "s"} · ${formatBytes(totalSize)}`}
               </p>
             </div>
-            {isAdmin && (
-              <div className="ml-auto w-full sm:w-64">
-                <Select
-                  aria-label="Filter by customer"
-                  value={filterUser}
-                  onChange={(e) => {
-                    setFilterUser(e.target.value);
-                    void load(e.target.value);
-                  }}
-                >
-                  <option value="">All customers</option>
-                  {users.map((u) => (
-                    <option key={u.ItemId} value={u.ItemId}>
-                      {u.DisplayName || u.Email}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            )}
           </div>
 
           {loading ? (
@@ -425,27 +340,19 @@ function DocumentsInner() {
             <EmptyState
               icon={<IconFolder className="h-7 w-7" />}
               title="No documents yet"
-              description={
-                isAdmin
-                  ? filterUser
-                    ? "This customer has no documents on record. Upload one above."
-                    : "Upload the first document above and it will appear here."
-                  : "Upload your first document above and it will appear here."
-              }
+description="No documents on record. Upload one above."
             />
           ) : (
             <TableWrap tableClassName="min-w-[340px] lg:min-w-[640px]">
               <Thead>
                 <Th>File</Th>
                 <Th className="hidden sm:table-cell">Size</Th>
-                {isAdmin && <Th className="hidden md:table-cell">Customer</Th>}
                 <Th className="hidden lg:table-cell">Uploaded</Th>
                 <Th className="text-right">Actions</Th>
               </Thead>
               <tbody>
-                {files.map((f) => {
-                  const owner = ownerOf(f);
-                  return (
+                {files.map((f) => (
+
                     <Tr key={f.ItemId}>
                       <Td>
                         <span className="flex items-center gap-3.5">
@@ -466,20 +373,6 @@ function DocumentsInner() {
                       <Td className="hidden text-slate-600 tabular-nums sm:table-cell">
                         {formatBytes(f.FileSize)}
                       </Td>
-                      {isAdmin && (
-                        <Td className="hidden md:table-cell">
-                          {owner ? (
-                            <span className="flex items-center gap-2.5">
-                              <Avatar name={owner.DisplayName} email={owner.Email} size="sm" />
-                              <span className="max-w-40 truncate font-medium text-navy-900">
-                                {owner.DisplayName || owner.Email}
-                              </span>
-                            </span>
-                          ) : (
-                            <span className="text-slate-400">—</span>
-                          )}
-                        </Td>
-                      )}
                       <Td className="hidden text-slate-600 lg:table-cell">
                         {f.createdAt
                           ? new Date(f.createdAt).toLocaleDateString(undefined, {
@@ -514,25 +407,9 @@ function DocumentsInner() {
                         </span>
                       </Td>
                     </Tr>
-                  );
-                })}
+                ))}
               </tbody>
             </TableWrap>
-          )}
-          {!loading && files.length > 0 && (
-            <Pager
-              page={page}
-              totalPages={totalPages}
-              total={total}
-              pageSize={pageSize}
-              itemCount={files.length}
-              loading={loading}
-              onPageChange={(next) => void load(filterUser, next)}
-              onPageSizeChange={(size) => {
-                setPageSize(size);
-                void load(filterUser, 1, size);
-              }}
-            />
           )}
         </Card>
       </div>
@@ -550,16 +427,3 @@ function DocumentsInner() {
   );
 }
 
-export default function DocumentsPage() {
-  return (
-    <Suspense
-      fallback={
-        <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-          <PageSkeleton />
-        </main>
-      }
-    >
-      <DocumentsInner />
-    </Suspense>
-  );
-}

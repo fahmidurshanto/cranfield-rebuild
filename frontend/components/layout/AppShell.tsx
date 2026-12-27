@@ -11,13 +11,10 @@ import { CornerMotif } from "@/components/geometric-motif";
 import {
   Avatar,
   IconDashboard,
-  IconFolder,
-  IconHistory,
   IconLock,
   IconLogout,
   IconMenu,
   IconShield,
-  IconUser,
   IconUsers,
   IconX,
   PageSkeleton,
@@ -33,6 +30,8 @@ interface NavItem {
 // Real portal menu per role — the same destinations as before the redesign,
 // now in the floating top bar from the client sample instead of a sidebar.
 function navFor(user: SessionUser | null): NavItem[] {
+  // Old portal flow exactly: admin sees Dashboard + Users; a customer
+  // sees Dashboard and reaches their record/documents from its cards.
   const isAdmin = (user?.Roles || []).includes("admin");
   const items: NavItem[] = [
     {
@@ -48,27 +47,6 @@ function navFor(user: SessionUser | null): NavItem[] {
       label: "Users",
       icon: <IconUsers className="h-5 w-5" />,
       match: (p) => p.startsWith("/users"),
-    });
-  } else if (user?.id) {
-    items.push({
-      href: `/users/${user.id}`,
-      label: "My profile",
-      icon: <IconUser className="h-5 w-5" />,
-      match: (p) => p.startsWith("/users"),
-    });
-  }
-  items.push({
-    href: "/documents",
-    label: "Documents",
-    icon: <IconFolder className="h-5 w-5" />,
-    match: (p) => p.startsWith("/documents"),
-  });
-  if (isAdmin) {
-    items.push({
-      href: "/login-logs",
-      label: "Login logs",
-      icon: <IconHistory className="h-5 w-5" />,
-      match: (p) => p.startsWith("/login-logs"),
     });
   }
   return items;

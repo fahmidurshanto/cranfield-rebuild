@@ -16,14 +16,11 @@ import {
   Field,
   IconFolder,
   IconPlus,
-  IconSearch,
   IconUser,
   IconUsers,
-  IconX,
   Input,
   Modal,
   PageHeader,
-  Pager,
   RoleBadges,
   StatusBadge,
   TableSkeleton,
@@ -61,12 +58,6 @@ export default function UsersPage() {
   const isAdmin = (me?.Roles || []).includes("admin");
   const { toast } = useToast();
   const [users, setUsers] = useState<UserRecord[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
-  const [pageSize, setPageSize] = useState(20);
-  const [keyword, setKeyword] = useState("");
-  const [appliedKeyword, setAppliedKeyword] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -74,53 +65,44 @@ export default function UsersPage() {
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Phase 3D server pagination: page/limit go to the API, search stays
-  // server-side, TotalCount/TotalPages come back exact.
-  const fetchUsers = useCallback(async (kw: string, pageNo: number, limit: number) => {
-    const q = new URLSearchParams({ page: String(pageNo), limit: String(limit) });
-    if (kw.trim()) q.set("keyword", kw.trim());
-    const data = await apiFetch<ApiEnvelope<UserRecord[]>>(`/user/get?${q.toString()}`);
-    return {
-      users: data.Data || [],
-      total: data.TotalCount ?? (data.Data || []).length,
-      page: data.Page ?? pageNo,
-      totalPages: data.TotalPages ?? 0,
-    };
+  // Old live flow: every customer on one page, no search or pagination.
+  // Walk the paginated API so nothing caps at 100.
+  const fetchAll = useCallback(async () => {
+    const all: UserRecord[] = [];
+    let pageNo = 1;
+    let pages = 1;
+    while (pageNo <= pages) {
+      const data = await apiFetch<ApiEnvelope<UserRecord[]>>(
+        `/user/get?page=${pageNo}&limit=100`,
+      );
+      all.push(...(data.Data || []));
+      pages = data.TotalPages ?? 1;
+      pageNo += 1;
+    }
+    return all;
   }, []);
 
-  const load = useCallback(
-    (kw: string, pageNo = 1, limit = pageSize) => {
-      setLoading(true);
-      setError("");
-      setAppliedKeyword(kw.trim());
-      return fetchUsers(kw, pageNo, limit)
-        .then(({ users: rows, total: count, page: current, totalPages: pages }) => {
-          setUsers(rows);
-          setTotal(count);
-          setPage(current);
-          setTotalPages(pages);
-        })
-        .catch((err) => setError(err instanceof Error ? err.message : "Failed to load customers"))
-        .finally(() => setLoading(false));
-    },
-    [fetchUsers, pageSize],
-  );
+  const load = useCallback(() => {
+    setLoading(true);
+    setError("");
+    return fetchAll()
+      .then(setUsers)
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : "Failed to load customers"),
+      )
+      .finally(() => setLoading(false));
+  }, [fetchAll]);
 
   useEffect(() => {
     if (!isAdmin) return;
     let cancelled = false;
-    fetchUsers("", 1, 20)
-      .then(({ users: rows, total: count, page: current, totalPages: pages }) => {
-        if (cancelled) return;
-        setUsers(rows);
-        setTotal(count);
-        setPage(current);
-        setTotalPages(pages);
+    fetchAll()
+      .then((rows) => {
+        if (!cancelled) setUsers(rows);
       })
       .catch((err) => {
-        if (!cancelled) {
+        if (!cancelled)
           setError(err instanceof Error ? err.message : "Failed to load customers");
-        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -128,7 +110,7 @@ export default function UsersPage() {
     return () => {
       cancelled = true;
     };
-  }, [isAdmin, fetchUsers]);
+  }, [isAdmin, fetchAll]);
 
   async function createCustomer(e: React.FormEvent) {
     e.preventDefault();
@@ -147,7 +129,7 @@ export default function UsersPage() {
       );
       setForm(emptyForm);
       setShowCreate(false);
-      await load(keyword);
+      await load();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Create failed");
     } finally {
@@ -171,7 +153,7 @@ export default function UsersPage() {
                       <IconUser className="h-4.5 w-4.5" /> My profile
                     </ButtonLink>
                   )}
-                  <ButtonLink href="/documents" variant="secondary">
+                  <ButtonLink href={me?.id ? `/users/${me.id}/document` : "/dashboard"} variant="secondary">
                     <IconFolder className="h-4.5 w-4.5" /> My documents
                   </ButtonLink>
                 </div>
@@ -205,75 +187,17 @@ export default function UsersPage() {
         {error && <Alert>{error}</Alert>}
 
         <Card className="overflow-hidden">
-          <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
-            <form
-              className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void load(keyword);
-              }}
-            >
-              <div className="relative min-w-56 flex-1 sm:max-w-md">
-                <IconSearch className="pointer-events-none absolute top-1/2 left-3.5 h-4.5 w-4.5 -translate-y-1/2 text-gold-600" />
-                <Input
-                  value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
-                  placeholder="Search name, email, phone or company…"
-                  aria-label="Search customers"
-                  className="pl-10"
-                />
-                {keyword && (
-                  <button
-                    type="button"
-                    aria-label="Clear search"
-                    onClick={() => {
-                      setKeyword("");
-                      void load("");
-                    }}
-                    className="absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                  >
-                    <IconX className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-              <Button type="submit" variant="secondary" loading={loading && appliedKeyword !== ""}>
-                Search
-              </Button>
-            </form>
-            <p className="hidden text-sm font-semibold text-navy-800 sm:block" aria-live="polite">
-              {loading
-                ? "Loading customers…"
-                : `${total} customer${total === 1 ? "" : "s"}${appliedKeyword ? ` for “${appliedKeyword}”` : ""}`}
-            </p>
-          </div>
-
           {loading ? (
             <TableSkeleton rows={5} cols={5} />
           ) : users.length === 0 ? (
             <EmptyState
               icon={<IconUsers className="h-7 w-7" />}
-              title={appliedKeyword ? "No customers match your search" : "No customers yet"}
-              description={
-                appliedKeyword
-                  ? `Nothing found for “${appliedKeyword}”. Try a different name, email or company.`
-                  : "Create the first customer account to get started."
-              }
+              title="No customers yet"
+description="Create the first customer account to get started."
               action={
-                appliedKeyword ? (
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setKeyword("");
-                      void load("");
-                    }}
-                  >
-                    Clear search
-                  </Button>
-                ) : (
-                  <Button variant="gold" onClick={() => setShowCreate(true)}>
-                    <IconPlus className="h-4.5 w-4.5" /> New customer
-                  </Button>
-                )
+                <Button variant="gold" onClick={() => setShowCreate(true)}>
+                  <IconPlus className="h-4.5 w-4.5" /> New customer
+                </Button>
               }
             />
           ) : (
@@ -333,21 +257,6 @@ export default function UsersPage() {
                 })}
               </tbody>
             </TableWrap>
-          )}
-          {!loading && users.length > 0 && (
-            <Pager
-              page={page}
-              totalPages={totalPages}
-              total={total}
-              pageSize={pageSize}
-              itemCount={users.length}
-              loading={loading}
-              onPageChange={(next) => void load(appliedKeyword, next)}
-              onPageSizeChange={(size) => {
-                setPageSize(size);
-                void load(appliedKeyword, 1, size);
-              }}
-            />
           )}
         </Card>
       </div>
