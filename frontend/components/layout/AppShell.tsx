@@ -295,7 +295,11 @@ export default function AppShell({
 
           {hero ? (
             <div className={compactHero ? "pt-8 pb-9 sm:pt-10 sm:pb-11" : "pt-10 pb-12 sm:pt-14 sm:pb-16"}>
-              {hero}
+              {compactHero && !ready ? (
+                <div aria-hidden="true" className="min-h-[118px] sm:min-h-[104px]" />
+              ) : (
+                hero
+              )}
             </div>
           ) : (
             <div className="pb-5" aria-hidden="true" />
