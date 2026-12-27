@@ -434,7 +434,7 @@ function DocumentsInner() {
               }
             />
           ) : (
-            <TableWrap tableClassName="min-w-[400px] lg:min-w-[640px]">
+            <TableWrap tableClassName="min-w-[340px] lg:min-w-[640px]">
               <Thead>
                 <Th>File</Th>
                 <Th className="hidden sm:table-cell">Size</Th>
@@ -451,7 +451,7 @@ function DocumentsInner() {
                         <span className="flex items-center gap-3.5">
                           <FileTypeBadge fileName={f.FileName} />
                           <span className="min-w-0">
-                            <span className="block max-w-56 truncate font-semibold text-navy-950 sm:max-w-xs">
+                            <span className="block max-w-36 truncate font-semibold text-navy-950 sm:max-w-xs">
                               {f.FileName}
                             </span>
                             <span className="block text-xs text-slate-500 sm:hidden">

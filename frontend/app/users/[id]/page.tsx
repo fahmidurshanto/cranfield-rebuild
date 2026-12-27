@@ -278,7 +278,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                     <RoleBadges roles={user.Roles} />
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2.5">
+                <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
                   <ButtonLink href={`/documents?userId=${id}`} variant="gold">
                     <IconFolder className="h-4.5 w-4.5" /> Documents
                   </ButtonLink>

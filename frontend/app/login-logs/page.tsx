@@ -301,7 +301,7 @@ export default function LoginLogsPage() {
               }
             />
           ) : (
-            <TableWrap tableClassName="min-w-[348px] md:min-w-[560px]">
+            <TableWrap tableClassName="min-w-[320px] md:min-w-[560px]">
               <Thead>
                 <Th>Account</Th>
                 <Th className="hidden sm:table-cell">Date</Th>
@@ -320,7 +320,7 @@ export default function LoginLogsPage() {
                             className="flex items-center gap-3.5"
                           >
                             <Avatar name={name} />
-                            <span className="min-w-0">
+                            <span className="min-w-0 max-w-[168px] sm:max-w-none">
                               <span className="block truncate font-semibold text-navy-950 transition-colors group-hover:text-gold-700">
                                 {name}
                               </span>

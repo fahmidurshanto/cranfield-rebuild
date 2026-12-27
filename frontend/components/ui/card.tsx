@@ -66,7 +66,7 @@ export function StatCard({
         <p className="text-[11px] font-bold tracking-[0.14em] text-slate-500 uppercase">{label}</p>
         <span
           className={cn(
-            "flex h-10 w-10 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105",
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105",
             accent ? "bg-gold-100 text-gold-700" : "bg-navy-50 text-navy-700",
           )}
         >

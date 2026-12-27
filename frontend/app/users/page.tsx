@@ -277,7 +277,7 @@ export default function UsersPage() {
               }
             />
           ) : (
-            <TableWrap tableClassName="min-w-[348px] md:min-w-[640px]">
+            <TableWrap tableClassName="min-w-[320px] md:min-w-[640px]">
               <Thead>
                 <Th>Customer</Th>
                 <Th className="hidden md:table-cell">Phone</Th>
@@ -297,7 +297,7 @@ export default function UsersPage() {
                       <Td>
                         <Link href={`/users/${u.ItemId}`} className="flex items-center gap-3.5">
                           <Avatar name={name} email={u.Email} />
-                          <span className="min-w-0">
+                          <span className="min-w-0 max-w-[168px] sm:max-w-none">
                             <span className="block truncate font-semibold text-navy-950 transition-colors group-hover:text-gold-700">
                               {name}
                             </span>

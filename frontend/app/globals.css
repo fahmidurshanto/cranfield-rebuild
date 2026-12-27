@@ -31,7 +31,7 @@
   --shadow-lift: 0 2px 4px rgb(14 32 54 / 0.06), 0 16px 40px -16px rgb(14 32 54 / 0.28);
   --shadow-modal: 0 24px 64px -16px rgb(8 22 39 / 0.45);
 
-  --animate-fade-up: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-fade-in: fade-in 0.3s ease both;
   --animate-scale-in: scale-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-drawer-in: drawer-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -80,7 +80,7 @@ body {
 
 /* Stagger helper for page sections */
 .stagger > * {
-  animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .stagger > *:nth-child(2) { animation-delay: 60ms; }
 .stagger > *:nth-child(3) { animation-delay: 120ms; }
