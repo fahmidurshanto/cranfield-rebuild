@@ -66,9 +66,9 @@ export function StatCard({
           {icon}
         </span>
       </div>
-      <p className="mt-2 font-display text-2xl font-bold tracking-tight text-navy-950 tabular-nums sm:text-3xl">
+      <div className="mt-2 font-display text-2xl font-bold tracking-tight text-navy-950 tabular-nums sm:text-3xl">
         {value}
-      </p>
+      </div>
       {hint && <p className="mt-1 text-xs text-slate-500 sm:text-[13px]">{hint}</p>}
     </Card>
   );
