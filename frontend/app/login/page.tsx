@@ -66,11 +66,39 @@ function CornerMotif({ className }: { className: string }) {
   );
 }
 
+function LeftEdgeMotif({ className }: { className: string }) {
+  return (
+    <svg aria-hidden="true" className={className} viewBox="0 0 360 560" fill="none">
+      {/* Chevron/triangle shades clipped by the panel left edge */}
+      <polygon points="0,70 120,190 0,310" fill="#24486e" opacity="0.38" />
+      <polygon points="0,330 110,440 0,550" fill="#1b3a5c" opacity="0.34" />
+      <polygon points="70,280 250,90 250,280" fill="#16324f" opacity="0.3" />
+      <polygon points="70,280 250,280 250,500" fill="#132c4a" opacity="0.28" />
+      {/* Vertical + horizontal axes through the motif centre */}
+      <g stroke="#7d9bbd" strokeWidth="1.2" opacity="0.5">
+        <line x1="250" y1="30" x2="250" y2="530" />
+        <line x1="0" y1="280" x2="340" y2="280" />
+      </g>
+      {/* Faint blue diagonals forming the chevrons */}
+      <g stroke="#8fb0d4" strokeWidth="1.2" opacity="0.55">
+        <line x1="0" y1="60" x2="250" y2="280" />
+        <line x1="90" y1="70" x2="250" y2="215" />
+        <line x1="0" y1="280" x2="250" y2="500" />
+        <line x1="70" y1="280" x2="250" y2="90" />
+      </g>
+      {/* Small quarter arc sweeping into the vertical axis, as in the sample */}
+      <path d="M250 500 Q 320 400 345 360" stroke="#8fb0d4" strokeWidth="1.2" opacity="0.45" />
+    </svg>
+  );
+}
+
 function GeometricPattern() {
   return (
     <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
       {/* Top-right motif, clipped by panel top/right edges */}
       <CornerMotif className="absolute -top-[20px] -right-[110px] h-[440px] w-[440px] opacity-70" />
+      {/* Element 03: middle-left triangular/line motif, clipped by left edge */}
+      <LeftEdgeMotif className="absolute top-[42%] -left-[45px] h-[500px] w-[320px] -translate-y-1/2 opacity-80" />
       {/* Bottom-left motif: same motif rotated 180 degrees */}
       <CornerMotif className="absolute -bottom-[20px] -left-[110px] h-[440px] w-[440px] rotate-180 opacity-70" />
     </div>
