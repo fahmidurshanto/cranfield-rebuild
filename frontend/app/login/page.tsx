@@ -29,39 +29,51 @@ const DEMO_ACCOUNTS = [
   ],
 ] as const;
 
+function CornerMotif({ className }: { className: string }) {
+  const grid = [0, 150, 300, 450, 600];
+  return (
+    <svg aria-hidden="true" className={className} viewBox="0 0 600 600" fill="none">
+      {/* Subtle navy geometric shades */}
+      <polygon points="300,0 600,0 600,150 450,300 300,150" fill="#1b3a5c" opacity="0.45" />
+      <polygon points="0,300 150,150 300,300 150,450 0,450" fill="#16324f" opacity="0.35" />
+      <polygon points="450,450 600,300 600,600 450,600" fill="#1b3a5c" opacity="0.3" />
+      <rect x="82" y="332" width="86" height="86" fill="#24486e" opacity="0.35" />
+      {/* Thin blue grid */}
+      {grid.map((v) => (
+        <g key={v} stroke="#7d9bbd" strokeWidth="1" opacity="0.28">
+          <line x1={v} y1="0" x2={v} y2="600" />
+          <line x1="0" y1={v} x2="600" y2={v} />
+        </g>
+      ))}
+      {/* Faint diagonals in outer cells */}
+      <g stroke="#7d9bbd" strokeWidth="1" opacity="0.35">
+        <line x1="150" y1="300" x2="300" y2="150" />
+        <line x1="450" y1="450" x2="600" y2="600" />
+        <line x1="0" y1="150" x2="150" y2="300" />
+      </g>
+      {/* Gold axes through the motif centre */}
+      <g stroke="#c9a24d" strokeWidth="1.4" opacity="0.85">
+        <line x1="150" y1="300" x2="600" y2="300" />
+        <line x1="300" y1="0" x2="300" y2="450" />
+        <line x1="300" y1="300" x2="600" y2="0" />
+      </g>
+      {/* Interlocking quarter-circle arcs: one circle per cell around centre */}
+      <g stroke="#c9a24d" strokeWidth="1.4" opacity="0.9">
+        <ellipse cx="300" cy="300" rx="150" ry="64" />
+        <ellipse cx="300" cy="300" rx="64" ry="150" />
+      </g>
+    </svg>
+  );
+}
+
 function GeometricPattern() {
   return (
-    <svg
-      aria-hidden="true"
-      className="absolute inset-0 h-full w-full text-gold-400/25"
-      viewBox="0 0 800 900"
-      preserveAspectRatio="xMidYMid slice"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1"
-    >
-      {/* Fine grid */}
-      {Array.from({ length: 9 }, (_, i) => (
-        <line key={`v${i}`} x1={i * 100} y1="0" x2={i * 100} y2="900" opacity="0.35" />
-      ))}
-      {Array.from({ length: 10 }, (_, i) => (
-        <line key={`h${i}`} x1="0" y1={i * 100} x2="800" y2={i * 100} opacity="0.35" />
-      ))}
-      {/* Interlocking circles, top right */}
-      <circle cx="600" cy="100" r="100" />
-      <circle cx="700" cy="100" r="100" />
-      <circle cx="600" cy="200" r="100" />
-      <circle cx="700" cy="200" r="100" />
-      {/* Interlocking circles, bottom left */}
-      <circle cx="0" cy="700" r="100" />
-      <circle cx="100" cy="700" r="100" />
-      <circle cx="0" cy="800" r="100" />
-      <circle cx="100" cy="800" r="100" />
-      {/* Rotated squares */}
-      <rect x="520" y="20" width="110" height="110" transform="rotate(45 575 75)" opacity="0.6" />
-      <rect x="60" y="600" width="90" height="90" transform="rotate(45 105 645)" opacity="0.6" />
-      <rect x="650" y="650" width="70" height="70" transform="rotate(45 685 685)" opacity="0.45" />
-    </svg>
+    <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
+      {/* Top-right motif, clipped by panel top/right edges */}
+      <CornerMotif className="absolute -top-[20px] -right-[110px] h-[440px] w-[440px] opacity-70" />
+      {/* Bottom-left motif: same motif rotated 180 degrees */}
+      <CornerMotif className="absolute -bottom-[20px] -left-[110px] h-[440px] w-[440px] rotate-180 opacity-70" />
+    </div>
   );
 }
 
