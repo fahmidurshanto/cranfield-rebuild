@@ -48,14 +48,14 @@ export function Pager({
     >
       <p className="text-[13px] font-medium text-slate-500" aria-live="polite">
         Showing{" "}
-        <span className="font-semibold text-slate-800 tabular-nums">
+        <span className="font-bold text-navy-950 tabular-nums">
           {first}–{last}
         </span>{" "}
-        of <span className="font-semibold text-slate-800 tabular-nums">{total}</span>
+        of <span className="font-bold text-navy-950 tabular-nums">{total}</span>
         {totalPages > 1 && (
           <>
             {" · "}Page{" "}
-            <span className="font-semibold text-slate-800 tabular-nums">
+            <span className="font-bold text-navy-950 tabular-nums">
               {page} of {totalPages}
             </span>
           </>
@@ -70,7 +70,7 @@ export function Pager({
               value={pageSize}
               disabled={loading}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="min-h-9 cursor-pointer rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-semibold text-slate-700 shadow-sm transition-colors hover:border-navy-300 focus:border-navy-500 focus:ring-2 focus:ring-navy-100 focus:outline-none disabled:opacity-60"
+              className="min-h-9 cursor-pointer rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-semibold text-navy-900 shadow-sm transition-colors hover:border-gold-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-100 focus:outline-none disabled:opacity-60"
             >
               {pageSizeOptions.map((option) => (
                 <option key={option} value={option}>

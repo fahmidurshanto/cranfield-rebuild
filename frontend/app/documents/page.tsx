@@ -44,11 +44,11 @@ const ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.gif,.doc,.docx,.xls,.xlsx,.txt,.csv"
 
 function fileTone(fileName: string): string {
   const ext = fileName.split(".").pop()?.toLowerCase() || "";
-  if (ext === "pdf") return "bg-red-50 text-red-600";
-  if (["png", "jpg", "jpeg", "webp", "gif"].includes(ext)) return "bg-violet-50 text-violet-600";
-  if (["xls", "xlsx", "csv"].includes(ext)) return "bg-emerald-50 text-emerald-600";
-  if (["doc", "docx"].includes(ext)) return "bg-blue-50 text-blue-600";
-  return "bg-navy-50 text-navy-600";
+  if (ext === "pdf") return "bg-gold-100 text-gold-700";
+  if (["png", "jpg", "jpeg", "webp", "gif"].includes(ext)) return "bg-navy-100 text-navy-700";
+  if (["xls", "xlsx", "csv"].includes(ext)) return "bg-navy-50 text-navy-600";
+  if (["doc", "docx"].includes(ext)) return "bg-gold-200/70 text-gold-700";
+  return "bg-slate-100 text-slate-600";
 }
 
 function FileTypeBadge({ fileName }: { fileName: string }) {
@@ -242,9 +242,11 @@ function DocumentsInner() {
   const totalSize = files.reduce((sum, f) => sum + (f.FileSize || 0), 0);
 
   return (
-    <AppShell>
-      <div className="stagger space-y-6">
+    <AppShell
+      compactHero
+      hero={
         <PageHeader
+          tone="hero"
           eyebrow="Documents"
           title={isAdmin ? "Documents" : "My documents"}
           description={
@@ -253,20 +255,26 @@ function DocumentsInner() {
               : "Your documents. You can upload, view, download and delete your own documents here."
           }
         />
+      }
+    >
+      <div className="stagger space-y-6">
 
         {error && <Alert>{error}</Alert>}
 
         {/* Old Angular behaviour restored 2026-12-27: customers upload
             their own documents; admins pick the customer. */}
         <Card className="overflow-hidden">
-          <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
-            <h2 className="text-[15px] font-bold tracking-tight text-navy-950">Upload document</h2>
+          <div className="flex items-stretch gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+            <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-gradient-to-b from-gold-300 to-gold-500" />
+            <div>
+            <h2 className="font-display text-[17px] font-bold tracking-tight text-navy-950">Upload document</h2>
             <p className="mt-0.5 text-[13px] text-slate-500">
               PDF, image, Office, txt or csv, up to 10 MB.
               {isAdmin
                 ? " The selected customer will see it in their portal."
                 : " It will be added to your documents."}
             </p>
+            </div>
           </div>
           <form onSubmit={upload} className="space-y-4 px-5 py-5 sm:px-6">
             <div className={cn("grid gap-4", isAdmin && "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]")}>
@@ -288,7 +296,7 @@ function DocumentsInner() {
                 </Field>
               )}
               <div>
-                <span className="mb-1.5 block text-[13px] font-semibold text-slate-700">File</span>
+                <span className="mb-1.5 block text-[13px] font-semibold text-navy-900">File</span>
                 <div
                   role="button"
                   tabIndex={0}
@@ -313,8 +321,8 @@ function DocumentsInner() {
                   className={cn(
                     "flex min-h-[74px] cursor-pointer items-center gap-3.5 rounded-2xl border-2 border-dashed px-4 py-3 transition-all duration-200",
                     dragging
-                      ? "scale-[1.01] border-gold-500 bg-gold-100/60"
-                      : "border-slate-300 bg-slate-50/60 hover:border-navy-400 hover:bg-navy-50/60",
+                      ? "scale-[1.01] border-gold-500 bg-gold-100/70"
+                      : "border-gold-300/80 bg-gold-100/30 hover:border-gold-500 hover:bg-gold-100/50",
                   )}
                 >
                   {selectedFile ? (
@@ -343,12 +351,12 @@ function DocumentsInner() {
                     </>
                   ) : (
                     <>
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-navy-600 shadow-sm">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold-100 text-gold-700 shadow-sm">
                         <IconUpload className="h-5 w-5" />
                       </span>
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold text-slate-800">
-                          Drop a file here, or <span className="text-navy-700 underline underline-offset-2">browse</span>
+                          Drop a file here, or <span className="font-semibold text-gold-700 underline underline-offset-2">browse</span>
                         </span>
                         <span className="block text-xs text-slate-500">
                           Maximum 10 MB per document
@@ -369,7 +377,7 @@ function DocumentsInner() {
               </div>
             </div>
             <div className="flex justify-end">
-              <Button type="submit" loading={busy} disabled={!selectedFile} size="lg">
+              <Button type="submit" variant="gold" loading={busy} disabled={!selectedFile} size="lg">
                 {!busy && <IconUpload className="h-4.5 w-4.5" />}
                 {busy ? "Uploading…" : "Upload document"}
               </Button>
@@ -379,8 +387,9 @@ function DocumentsInner() {
 
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+            <span aria-hidden="true" className="w-1 shrink-0 self-stretch rounded-full bg-gradient-to-b from-gold-300 to-gold-500" />
             <div>
-              <h2 className="text-[15px] font-bold tracking-tight text-navy-950">
+              <h2 className="font-display text-[17px] font-bold tracking-tight text-navy-950">
                 {isAdmin ? "All documents" : "Your documents"}
               </h2>
               <p className="mt-0.5 text-[13px] text-slate-500" aria-live="polite">
@@ -442,7 +451,7 @@ function DocumentsInner() {
                         <span className="flex items-center gap-3.5">
                           <FileTypeBadge fileName={f.FileName} />
                           <span className="min-w-0">
-                            <span className="block max-w-56 truncate font-semibold text-slate-900 sm:max-w-xs">
+                            <span className="block max-w-56 truncate font-semibold text-navy-950 sm:max-w-xs">
                               {f.FileName}
                             </span>
                             <span className="block text-xs text-slate-500 sm:hidden">
@@ -462,7 +471,7 @@ function DocumentsInner() {
                           {owner ? (
                             <span className="flex items-center gap-2.5">
                               <Avatar name={owner.DisplayName} email={owner.Email} size="sm" />
-                              <span className="max-w-40 truncate font-medium text-slate-700">
+                              <span className="max-w-40 truncate font-medium text-navy-900">
                                 {owner.DisplayName || owner.Email}
                               </span>
                             </span>
@@ -489,7 +498,7 @@ function DocumentsInner() {
                             onClick={() => download(f)}
                             aria-label={`Download ${f.FileName}`}
                           >
-                            {downloadingId !== f.ItemId && <IconDownload className="h-4 w-4" />}
+                            {downloadingId !== f.ItemId && <IconDownload className="h-4 w-4 text-gold-600" />}
                             <span className="hidden sm:inline">Download</span>
                           </Button>
                           <Button

@@ -121,9 +121,8 @@ export default function LoginLogsPage() {
 
   if (!isAdmin) {
     return (
-      <AppShell>
+      <AppShell compactHero hero={<PageHeader tone="hero" eyebrow="Login logs" title="Login logs" />}>
         <div className="stagger space-y-6">
-          <PageHeader eyebrow="Login logs" title="Login logs" />
           <Card>
             <EmptyState
               icon={<IconHistory className="h-7 w-7" />}
@@ -132,7 +131,7 @@ export default function LoginLogsPage() {
               action={
                 <div className="flex flex-wrap justify-center gap-2.5">
                   {me?.id && (
-                    <ButtonLink href={`/users/${me.id}`}>
+                    <ButtonLink href={`/users/${me.id}`} variant="gold">
                       <IconUser className="h-4.5 w-4.5" /> My profile
                     </ButtonLink>
                   )}
@@ -151,13 +150,18 @@ export default function LoginLogsPage() {
   const maxDaily = Math.max(1, ...(stats?.DailyLast14Days.map((d) => d.count) || [1]));
 
   return (
-    <AppShell>
-      <div className="stagger space-y-6">
+    <AppShell
+      compactHero
+      hero={
         <PageHeader
+          tone="hero"
           eyebrow="Administrator"
           title="Login logs"
           description="Successful sign-ins on the existing login records — who signed in, and when."
         />
+      }
+    >
+      <div className="stagger space-y-6">
 
         {error && <Alert>{error}</Alert>}
 
@@ -193,22 +197,29 @@ export default function LoginLogsPage() {
         {stats && (
           <Card className="px-5 py-4 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="text-[15px] font-bold tracking-tight text-navy-950">
-                  Daily sign-ins
-                </h2>
-                <p className="mt-0.5 text-[13px] text-slate-500">Last 14 days</p>
+              <div className="flex items-stretch gap-3">
+                <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-gradient-to-b from-gold-300 to-gold-500" />
+                <div>
+                  <h2 className="font-display text-[17px] font-bold tracking-tight text-navy-950">
+                    Daily sign-ins
+                  </h2>
+                  <p className="mt-0.5 text-[13px] text-slate-500">Last 14 days</p>
+                </div>
               </div>
               <div
                 className="flex items-end gap-1.5"
                 role="img"
                 aria-label={`Daily sign-ins, last 14 days: ${stats.DailyLast14Days.map((d) => `${d.date} ${d.count}`).join(", ")}`}
               >
-                {stats.DailyLast14Days.map((day) => (
+                {stats.DailyLast14Days.map((day, i) => (
                   <div key={day.date} className="flex flex-col items-center gap-1.5">
                     <span
                       title={`${day.date}: ${day.count} sign-in${day.count === 1 ? "" : "s"}`}
-                      className="w-3 rounded-t bg-navy-200 transition-colors hover:bg-gold-400 sm:w-4"
+                      className={
+                        i === stats.DailyLast14Days.length - 1
+                          ? "w-3 rounded-t bg-gold-500 transition-colors hover:bg-gold-400 sm:w-4"
+                          : "w-3 rounded-t bg-navy-700 transition-colors hover:bg-gold-400 sm:w-4"
+                      }
                       style={{ height: `${10 + Math.round((day.count / maxDaily) * 54)}px` }}
                     />
                     <span className="text-[10px] font-medium text-slate-400 tabular-nums">
@@ -231,7 +242,7 @@ export default function LoginLogsPage() {
               }}
             >
               <div className="relative min-w-56 flex-1 sm:max-w-md">
-                <IconSearch className="pointer-events-none absolute top-1/2 left-3.5 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
+                <IconSearch className="pointer-events-none absolute top-1/2 left-3.5 h-4.5 w-4.5 -translate-y-1/2 text-gold-600" />
                 <Input
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
@@ -257,7 +268,7 @@ export default function LoginLogsPage() {
                 Search
               </Button>
             </form>
-            <p className="hidden text-sm font-medium text-slate-500 sm:block" aria-live="polite">
+            <p className="hidden text-sm font-semibold text-navy-800 sm:block" aria-live="polite">
               {loading
                 ? "Loading login logs…"
                 : `${total} sign-in${total === 1 ? "" : "s"}${appliedKeyword ? ` for “${appliedKeyword}”` : ""}`}
@@ -301,7 +312,7 @@ export default function LoginLogsPage() {
                   const when = log.LoginTime ? new Date(log.LoginTime) : null;
                   const name = log.DisplayName || "Portal user";
                   return (
-                    <Tr key={log.ItemId}>
+                    <Tr key={log.ItemId} className="group">
                       <Td>
                         {log.UserId ? (
                           <Link
@@ -310,7 +321,7 @@ export default function LoginLogsPage() {
                           >
                             <Avatar name={name} />
                             <span className="min-w-0">
-                              <span className="block truncate font-semibold text-navy-950">
+                              <span className="block truncate font-semibold text-navy-950 transition-colors group-hover:text-gold-700">
                                 {name}
                               </span>
                               <span className="block text-[13px] text-slate-500 sm:hidden">
