@@ -162,3 +162,4 @@ Full write-up: `docs/PHASE3-REPORT.md`.
 
 Tests (backend + local Mongo running): `cd backend && npm test`
 Frontend checks: `cd frontend && npm run lint && npm run typecheck && npm run build`
+# cranfield-rebuild
