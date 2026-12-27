@@ -225,12 +225,12 @@ export default function AppShell({
                   className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-gold-400 bg-gold-100/50 px-4 text-sm font-semibold whitespace-nowrap text-navy-900 transition-colors hover:bg-gold-100 sm:inline-flex"
                 >
                   <IconLock className="h-4 w-4 text-gold-700" />
-                  Secure Logout
+                  Logout
                 </button>
                 <button
                   type="button"
                   onClick={signOut}
-                  aria-label="Secure Logout"
+                  aria-label="Logout"
                   className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-gold-400 bg-gold-100/50 text-navy-900 transition-colors hover:bg-gold-100 sm:hidden"
                 >
                   <IconLogout className="h-5 w-5" />
