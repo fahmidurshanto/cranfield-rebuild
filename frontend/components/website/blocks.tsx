@@ -63,7 +63,7 @@ export function PageHero({
       />
       <div aria-hidden="true" className="animate-aurora absolute -top-24 right-[-8%] h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle,rgb(103_232_249/0.32),transparent_65%)] blur-2xl" />
       <div aria-hidden="true" className="animate-aurora absolute bottom-[-50%] left-[25%] h-[340px] w-[340px] rounded-full bg-[radial-gradient(circle,rgb(199_156_61/0.38),transparent_65%)] blur-2xl [animation-delay:-5s]" />
-      <Container className="relative py-16 sm:py-20 lg:py-24">
+      <Container className="relative pt-36 pb-16 sm:pt-40 sm:pb-20 lg:pt-44 lg:pb-24">
         <nav aria-label="Breadcrumb" className="animate-fade-up">
           <ol className="flex flex-wrap items-center gap-2 text-sm font-semibold text-navy-200">
             {crumbs.map((crumb, i) => (

@@ -29,6 +29,9 @@ export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [mobileGroup, setMobileGroup] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => { const on = () => setScrolled(window.scrollY > 24); on(); window.addEventListener("scroll", on, { passive: true }); return () => window.removeEventListener("scroll", on); }, []);
+  const solid = scrolled || mobileOpen;
 
   // Close menus on navigation (React "adjust state during render" pattern).
   const [prevPathname, setPrevPathname] = useState(pathname);
@@ -47,15 +50,14 @@ export function SiteHeader() {
 
   const linkCls = (active: boolean) =>
     cn(
-      "relative rounded-md px-3 py-2 text-[15px] font-semibold whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:bg-gradient-to-r after:from-gold-500 after:to-cyan-500 after:transition-transform after:duration-300 hover:after:scale-x-100",
+      "relative rounded-md px-3 py-2 text-[15px] font-semibold whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:bg-gradient-to-r after:from-champagne-400 after:to-champagne-300 after:transition-transform after:duration-300 hover:after:scale-x-100",
       active
-        ? "text-gold-700"
-        : "text-navy-900 hover:bg-navy-50 hover:text-navy-950",
+        ? solid ? "text-gold-700" : "text-champagne-300"
+        : solid ? "text-navy-900 hover:text-navy-950" : "text-white/90 hover:text-white",
     );
 
   return (
-    <header className="sticky top-0 z-50 border-b border-navy-100 bg-white/90 shadow-[0_1px_12px_rgb(14_32_54/0.06)] backdrop-blur-xl">
-      <div aria-hidden="true" className="animate-gradient-x h-[3px] bg-gradient-to-r from-gold-400 via-cyan-400 to-gold-500 bg-[length:200%_auto]" />
+    <header className={cn("fixed inset-x-0 top-0 z-50 transition-all duration-500", solid ? "border-b border-ivory-deep bg-ivory/90 shadow-[0_8px_32px_-16px_rgb(11_26_43/0.35)] backdrop-blur-xl" : "border-b border-white/10 bg-gradient-to-b from-navy-950/60 to-transparent")}>
       <div className="mx-auto flex h-[72px] max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
@@ -63,12 +65,12 @@ export function SiteHeader() {
           className="flex shrink-0 items-center rounded-md"
         >
           <Image
-            src="/website/cctl-logo-whitebg.png"
+            src={solid ? "/website/cctl-logo-whitebg.png" : "/website/cctl-logo-darkbg.png"}
             alt={SITE.name}
             width={966}
             height={258}
             priority
-            className="h-11 w-auto sm:h-12"
+            className={cn("w-auto transition-all duration-500", solid ? "h-11 sm:h-12" : "h-12 sm:h-14")}
           />
         </Link>
 
@@ -136,7 +138,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/login"
-            className="ml-3 rounded-full bg-gradient-to-r from-navy-900 via-navy-700 to-cyan-800 bg-[length:200%_auto] px-5 py-2.5 text-[15px] font-bold whitespace-nowrap text-white transition-all hover:-translate-y-0.5 hover:bg-right hover:shadow-lift"
+            className={cn("ml-3 rounded-full px-5 py-2.5 text-[15px] font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 hover:shadow-lift", solid ? "bg-navy-900 text-white hover:bg-navy-800" : "btn-gold text-navy-950")}
           >
             Customer Login
           </Link>
@@ -154,7 +156,7 @@ export function SiteHeader() {
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             onClick={() => setMobileOpen((v) => !v)}
-            className="flex h-11 w-11 items-center justify-center rounded-lg text-navy-950 hover:bg-navy-50"
+            className={cn("flex h-11 w-11 items-center justify-center rounded-lg", solid ? "text-navy-950 hover:bg-ivory-deep" : "text-white hover:bg-white/10")}
           >
             <svg
               aria-hidden="true"
@@ -176,24 +178,24 @@ export function SiteHeader() {
       </div>
 
       {mobileOpen && (
-        <div className="absolute inset-x-0 top-full z-40 h-[calc(100dvh-72px)] overflow-y-auto bg-white xl:hidden">
+        <div className="absolute inset-x-0 top-full z-40 h-[calc(100dvh-72px)] overflow-y-auto bg-ivory xl:hidden">
           <nav aria-label="Mobile" className="animate-fade-in px-4 pt-2 pb-10 sm:px-6">
             <Link
               href="/"
-              className="block border-b border-navy-50 py-3.5 text-lg font-bold text-navy-950"
+              className="block border-b border-ivory-deep py-3.5 text-lg font-bold text-navy-950"
             >
               Home
             </Link>
             <Link
               href="/overview"
-              className="block border-b border-navy-50 py-3.5 text-lg font-bold text-navy-950"
+              className="block border-b border-ivory-deep py-3.5 text-lg font-bold text-navy-950"
             >
               Overview
             </Link>
             {GROUPS.map((group) => {
               const open = mobileGroup === group.key;
               return (
-                <div key={group.key} className="border-b border-navy-50">
+                <div key={group.key} className="border-b border-ivory-deep">
                   <button
                     type="button"
                     aria-expanded={open}
@@ -230,7 +232,7 @@ export function SiteHeader() {
             })}
             <Link
               href="/contact"
-              className="block border-b border-navy-50 py-3.5 text-lg font-bold text-navy-950"
+              className="block border-b border-ivory-deep py-3.5 text-lg font-bold text-navy-950"
             >
               Contact
             </Link>

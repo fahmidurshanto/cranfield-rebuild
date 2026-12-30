@@ -22,6 +22,12 @@
   --color-gold-700: #866322;
 
   --color-canvas: #f3f5f8;
+  --color-ivory: #f7f3ea;
+  --color-ivory-deep: #efe7d8;
+  --color-ink: #0b1a2b;
+  --color-champagne-300: #e6cf9a;
+  --color-champagne-400: #d4b36a;
+  --color-champagne-500: #b8934a;
 
   --font-sans: ui-sans-system, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
     Arial, "Noto Sans", sans-serif;
@@ -40,6 +46,8 @@
   --animate-aurora: aurora 14s ease-in-out infinite alternate;
   --animate-float-slow: float-slow 7s ease-in-out infinite;
   --animate-gradient-x: gradient-x 6s ease infinite;
+  --animate-line-reveal: line-reveal 1s cubic-bezier(0.22,1,0.36,1) both;
+  --animate-scroll-cue: scroll-cue 2.2s ease-in-out infinite;
 
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(10px); }
@@ -73,6 +81,8 @@
     0%, 100% { background-position: 0% 50%; }
     50% { background-position: 100% 50%; }
   }
+  @keyframes line-reveal { from { opacity:0; transform: translateY(110%);} to {opacity:1; transform:none;} }
+  @keyframes scroll-cue { 0%,100%{transform:translateY(0);opacity:.9} 50%{transform:translateY(8px);opacity:.45} }
   @keyframes toast-in {
     from { opacity: 0; transform: translateY(10px) scale(0.98); }
     to { opacity: 1; transform: translateY(0) scale(1); }
@@ -142,3 +152,11 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Phase 1 editorial foundation */
+.btn-gold { position:relative; overflow:hidden; background:linear-gradient(110deg,var(--color-champagne-300),var(--color-champagne-500) 55%,var(--color-champagne-400)); background-size:200% auto; transition:background-position .5s ease,transform .3s ease,box-shadow .3s ease; }
+.btn-gold:hover { background-position:right center; transform:translateY(-2px); box-shadow:0 16px 36px -12px rgb(184 147 74/.7); }
+.btn-ghost-light { transition:all .3s ease; }
+.btn-ghost-light:hover { transform:translateY(-2px); border-color:var(--color-champagne-300); background:rgb(255 255 255/.12); }
+.hero-line { display:block; overflow:hidden; }
+.hero-line > span { display:block; animation:line-reveal 1s cubic-bezier(.22,1,.36,1) both; }

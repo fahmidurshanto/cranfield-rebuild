@@ -4,9 +4,10 @@ import { GROUPS, pageHref, pagesInGroup, SITE } from "@/lib/website-content";
 
 export function SiteFooter() {
   return (
-    <footer className="relative overflow-hidden bg-navy-950 text-navy-100">
-      <div aria-hidden="true" className="animate-gradient-x h-[3px] bg-gradient-to-r from-gold-400 via-cyan-400 to-gold-500 bg-[length:200%_auto]" />
-      <div aria-hidden="true" className="animate-aurora pointer-events-none absolute -top-32 right-[-6%] h-[360px] w-[360px] rounded-full bg-[radial-gradient(circle,rgb(103_232_249/0.22),transparent_65%)] blur-2xl" />
+    <footer className="relative overflow-hidden bg-ink text-navy-100">
+      <div aria-hidden="true" className="h-px bg-gradient-to-r from-transparent via-champagne-400 to-transparent" />
+      <div aria-hidden="true" className="animate-aurora pointer-events-none absolute -top-32 right-[-6%] h-[360px] w-[360px] rounded-full bg-[radial-gradient(circle,rgb(212_179_106/0.22),transparent_65%)] blur-2xl" />
+      <div className="relative mx-auto px-4 pt-20 sm:px-6 lg:px-8 max-w-7xl"><p aria-hidden="true" className="font-display text-4xl sm:text-6xl text-white/10 leading-none">Cranfield Commonwealth<br/>Trust Limited</p></div>
       <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
         <div>
           <span className="inline-block rounded-lg bg-white px-3 py-2">
@@ -27,7 +28,7 @@ export function SiteFooter() {
         </div>
 
         <nav aria-label="Explore">
-          <h2 className="font-display text-lg font-bold text-white">Explore</h2>
+          <h2 className="text-xs font-bold tracking-[0.22em] text-champagne-300 uppercase">Explore</h2>
           <ul className="mt-4 space-y-2.5">
             <li>
               <Link href="/" className="hover:text-gold-300">Home</Link>
@@ -54,7 +55,7 @@ export function SiteFooter() {
         </nav>
 
         <nav aria-label="Services and finance">
-          <h2 className="font-display text-lg font-bold text-white">
+          <h2 className="text-xs font-bold tracking-[0.22em] text-champagne-300 uppercase">
             Services &amp; Finance
           </h2>
           <ul className="mt-4 space-y-2.5">
@@ -71,7 +72,7 @@ export function SiteFooter() {
         </nav>
 
         <div>
-          <h2 className="font-display text-lg font-bold text-white">Contact</h2>
+          <h2 className="text-xs font-bold tracking-[0.22em] text-champagne-300 uppercase">Contact</h2>
           <h3 className="mt-4 text-xs font-bold tracking-[0.18em] text-gold-300 uppercase">
             Address
           </h3>

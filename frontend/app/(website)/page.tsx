@@ -18,51 +18,35 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <>
-      {/* Hero — old home headline + incorporated line over the old photo */}
-      <section className="relative overflow-hidden bg-navy-950">
-        <Image
-          src="/website/opera.jpg"
-          alt="Landmark resort destination served by Cranfield Commonwealth Trust"
-          fill
-          priority
-          sizes="100vw"
-          className="animate-kenburns object-cover opacity-55"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/70 to-navy-950/20"
-        />
-        <div aria-hidden="true" className="animate-aurora absolute -top-32 right-[-10%] h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgb(103_232_249/0.35),transparent_65%)] blur-2xl" />
-        <div aria-hidden="true" className="animate-aurora absolute bottom-[-40%] left-[30%] h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgb(199_156_61/0.4),transparent_65%)] blur-2xl [animation-delay:-6s]" />
-        <Container className="relative py-24 sm:py-28 lg:py-36">
-          <p className="animate-fade-up text-xs font-bold tracking-[0.26em] text-gold-300 uppercase sm:text-sm">
-            {HOME.heroKicker}
+      {/* Hero — Phase 1: full-screen cinematic editorial */}
+      <section className="relative flex min-h-svh items-end overflow-hidden bg-ink">
+        <Image src="/website/opera.jpg" alt="Landmark resort destination served by Cranfield Commonwealth Trust" fill priority sizes="100vw" className="animate-kenburns object-cover opacity-60" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-navy-950/30" />
+        <div aria-hidden="true" className="animate-aurora absolute -top-32 right-[-10%] h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgb(212_179_106/0.32),transparent_65%)] blur-2xl" />
+        <Container className="relative w-full pt-40 pb-20 sm:pb-24">
+          <p className="animate-fade-up flex items-center gap-4 text-xs font-bold tracking-[0.32em] text-champagne-300 uppercase sm:text-sm">
+            <span aria-hidden="true" className="h-px w-12 bg-champagne-400" />{HOME.heroKicker}
           </p>
-          <h1 className="text-vibrant animate-fade-up mt-4 max-w-3xl font-display text-4xl leading-[1.12] font-bold sm:text-5xl lg:text-7xl">
-            {HOME.heroTitle}
+          <h1 className="mt-6 font-display text-5xl leading-[1.04] font-medium text-white sm:text-7xl lg:text-8xl">
+            <span className="hero-line"><span>Cranfield</span></span>
+            <span className="hero-line"><span style={{animationDelay:"120ms"}}>Commonwealth</span></span>
+            <span className="hero-line"><span style={{animationDelay:"240ms"}} className="text-champagne-300 italic">Trust Limited</span></span>
           </h1>
-          <p className="animate-fade-up mt-6 max-w-2xl text-lg leading-relaxed text-navy-100 sm:text-xl">
-            {HOME.aboutLead}
-          </p>
-          <div className="animate-fade-up mt-9 flex flex-wrap gap-3">
-            <Link
-              href="/overview"
-              className="btn-vibrant rounded-full px-7 py-3.5 font-bold text-navy-950"
-            >
-              Discover CCTL
-            </Link>
-            <Link
-              href="/contact"
-              className="rounded-full border border-white/40 bg-white/5 px-7 py-3.5 font-bold text-white backdrop-blur transition-all hover:-translate-y-0.5 hover:border-cyan-300/70 hover:bg-white/15"
-            >
-              Contact Us
-            </Link>
+          <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+            <p className="animate-fade-up max-w-xl text-lg leading-relaxed text-navy-100 sm:text-xl">{HOME.aboutLead}</p>
+            <div className="animate-fade-up flex flex-wrap gap-3">
+              <Link href="/overview" className="btn-gold rounded-full px-8 py-4 font-bold text-navy-950">Discover CCTL</Link>
+              <Link href="/contact" className="btn-ghost-light rounded-full border border-white/40 bg-white/5 px-8 py-4 font-bold text-white backdrop-blur">Contact Us</Link>
+            </div>
+          </div>
+          <div aria-hidden="true" className="mt-16 flex items-center gap-4 text-[11px] font-bold tracking-[0.3em] text-white/60 uppercase">
+            <span className="animate-scroll-cue inline-block h-8 w-px bg-gradient-to-b from-champagne-300 to-transparent" /> Scroll
           </div>
         </Container>
       </section>
 
       {/* About CCTL — old home copy */}
-      <section className="bg-white">
+      <section className="bg-ivory">
         <Container className="grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24">
           <Reveal>
             <Eyebrow>{HOME.aboutHeading}</Eyebrow>
