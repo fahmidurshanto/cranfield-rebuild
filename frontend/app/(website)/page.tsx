@@ -18,39 +18,61 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <>
-      {/* Hero — split editorial: ink panel + waterfront image panel */}
-      <section className="relative overflow-hidden bg-ink">
-        <div className="grid min-h-svh lg:grid-cols-[1.05fr_1fr]">
-          <div className="relative flex flex-col justify-center px-6 pt-36 pb-16 sm:px-12 lg:px-16 xl:px-24">
-            <div aria-hidden="true" className="animate-aurora absolute -bottom-40 -left-40 h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgb(212_179_106/0.22),transparent_65%)] blur-2xl" />
-            <p className="animate-fade-up relative flex items-center gap-4 text-xs font-bold tracking-[0.32em] text-champagne-300 uppercase sm:text-sm">
-              <span aria-hidden="true" className="h-px w-12 bg-champagne-400" />{HOME.heroKicker}
+      {/* Hero — light vibrant editorial: centred type + image collage */}
+      <section className="relative overflow-hidden bg-ivory">
+        <div aria-hidden="true" className="animate-aurora absolute -top-40 left-1/2 h-[560px] w-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(212_179_106/0.35),rgb(34_211_238/0.16),transparent)] blur-3xl" />
+        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_right,rgb(11_26_43/0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgb(11_26_43/0.045)_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_75%_60%_at_50%_0%,black,transparent)]" />
+        <div className="relative mx-auto max-w-7xl px-6 pt-36 sm:pt-40 lg:px-8">
+          <div className="mx-auto max-w-4xl text-center">
+            <p className="animate-fade-up inline-flex items-center gap-2.5 rounded-full border border-champagne-400/50 bg-white/70 px-5 py-2 text-[11px] font-bold tracking-[0.28em] text-gold-700 uppercase shadow-sm backdrop-blur sm:text-xs">
+              <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-gradient-to-r from-champagne-400 to-cyan-500" />
+              {HOME.heroKicker}
             </p>
-            <h1 className="relative mt-7 font-display text-5xl leading-[1.05] font-medium text-white sm:text-6xl xl:text-7xl">
-              <span className="hero-line"><span>Cranfield</span></span>
-              <span className="hero-line"><span style={{animationDelay:"120ms"}}>Commonwealth</span></span>
-              <span className="hero-line"><span style={{animationDelay:"240ms"}} className="text-champagne-300 italic">Trust Limited</span></span>
+            <h1 className="mt-8 font-display text-5xl leading-[1.02] font-medium text-navy-950 sm:text-7xl xl:text-[5.4rem]">
+              <span className="hero-line"><span>Cranfield Commonwealth</span></span>
+              <span className="hero-line"><span style={{animationDelay:"140ms"}} className="animate-gradient-x bg-gradient-to-r from-champagne-500 via-gold-600 to-cyan-700 bg-[length:200%_auto] bg-clip-text text-transparent italic">Trust Limited</span></span>
             </h1>
-            <p className="animate-fade-up relative mt-7 max-w-xl text-lg leading-relaxed text-navy-100">{HOME.aboutLead}</p>
-            <div className="animate-fade-up relative mt-10 flex flex-wrap gap-3">
-              <Link href="/overview" className="btn-gold rounded-full px-8 py-4 font-bold text-navy-950">Discover CCTL</Link>
-              <Link href="/contact" className="btn-ghost-light rounded-full border border-white/40 bg-white/5 px-8 py-4 font-bold text-white backdrop-blur">Contact Us</Link>
+            <p className="animate-fade-up mx-auto mt-7 max-w-2xl text-lg leading-relaxed text-slate-600" style={{animationDelay:"220ms"}}>{HOME.aboutLead}</p>
+            <div className="animate-fade-up mt-10 flex flex-wrap justify-center gap-3" style={{animationDelay:"320ms"}}>
+              <Link href="/overview" className="btn-gold rounded-full px-9 py-4 font-bold text-navy-950">Discover CCTL</Link>
+              <Link href="/contact" className="rounded-full border border-navy-200 bg-white/80 px-9 py-4 font-bold text-navy-950 backdrop-blur transition-all hover:-translate-y-0.5 hover:border-champagne-400 hover:shadow-lift">Contact Us</Link>
             </div>
-            <dl className="relative mt-14 grid grid-cols-2 gap-x-8 gap-y-6 border-t border-white/15 pt-8 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
-              {HOME.stats.map((stat) => (
-                <div key={stat.label}>
-                  <dd className="font-display text-2xl font-bold text-champagne-300">{stat.value}</dd>
-                  <dt className="mt-1 text-[12px] leading-snug font-semibold tracking-wide text-white/60 uppercase">{stat.label}</dt>
-                </div>
-              ))}
-            </dl>
           </div>
-          <div className="relative min-h-[52svh] lg:min-h-full">
-            <Image src="/website/hero-waterfront.webp" alt="Modern waterfront residences at dusk served by Cranfield Commonwealth Trust" fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="animate-kenburns object-cover" />
-            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-ink/60 via-transparent to-transparent lg:bg-gradient-to-r" />
-            <div aria-hidden="true" className="absolute inset-4 border border-champagne-300/40 sm:inset-6" />
-            <p aria-hidden="true" className="absolute right-10 bottom-10 hidden text-[11px] font-bold tracking-[0.35em] text-white/80 uppercase [writing-mode:vertical-rl] lg:block">Est. trust &middot; Shared ownership</p>
+
+          <div className="relative mt-16 grid grid-cols-12 items-end gap-4 pb-14 sm:gap-6 lg:mt-20">
+            <div className="group relative col-span-3 hidden aspect-[3/4] overflow-hidden rounded-[2rem] shadow-lift md:block">
+              <Image src="/website/europe.jpg" alt="European resort destination served by Cranfield Commonwealth Trust" fill sizes="25vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-navy-950/45 to-transparent" />
+              <p className="absolute bottom-5 left-5 text-xs font-bold tracking-[0.25em] text-white uppercase">Europe</p>
+            </div>
+            <div className="group relative col-span-12 aspect-[16/10] overflow-hidden rounded-[2.2rem] shadow-lift ring-1 ring-navy-950/10 md:col-span-6 md:aspect-[4/3]">
+              <Image src="/website/opera-landscape.jpg" alt="Sydney harbour at dusk, a Cranfield Commonwealth Trust destination" fill priority sizes="(max-width: 768px) 100vw, 50vw" className="animate-kenburns object-cover" />
+              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-navy-950/55 via-transparent to-transparent" />
+              <div className="animate-float-slow absolute top-5 left-5 rounded-2xl border border-white/40 bg-white/85 px-5 py-3 shadow-lift backdrop-blur">
+                <p className="font-display text-2xl font-bold text-navy-950">£2.5 billion</p>
+                <p className="text-[11px] font-bold tracking-widest text-slate-500 uppercase">Property assets managed</p>
+              </div>
+              <p className="absolute right-6 bottom-6 text-xs font-bold tracking-[0.25em] text-white uppercase">Asia Pacific</p>
+            </div>
+            <div className="group relative col-span-3 hidden aspect-[3/4] overflow-hidden rounded-[2rem] shadow-lift md:block">
+              <Image src="/website/cityline.jpg" alt="City skyline at a shared ownership resort destination" fill sizes="25vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-navy-950/45 to-transparent" />
+              <p className="absolute bottom-5 left-5 text-xs font-bold tracking-[0.25em] text-white uppercase">Americas</p>
+            </div>
+            <div aria-hidden="true" className="animate-float-slow absolute -top-6 right-2 hidden rounded-2xl border border-champagne-300/60 bg-navy-950 px-5 py-3 shadow-lift lg:block" style={{animationDelay:"1.2s"}}>
+              <p className="font-display text-xl font-bold text-champagne-300">25+ years</p>
+              <p className="text-[11px] font-bold tracking-widest text-white/60 uppercase">Industry experience</p>
+            </div>
           </div>
+
+          <dl className="relative grid grid-cols-2 gap-x-8 gap-y-8 border-t border-navy-950/10 py-10 lg:grid-cols-4">
+            {HOME.stats.map((stat) => (
+              <div key={stat.label} className="text-center lg:text-left">
+                <dd className="animate-gradient-x bg-gradient-to-r from-navy-950 via-gold-600 to-cyan-700 bg-[length:200%_auto] bg-clip-text font-display text-3xl font-bold text-transparent">{stat.value}</dd>
+                <dt className="mt-1.5 text-[12px] leading-snug font-semibold tracking-wide text-slate-500 uppercase">{stat.label}</dt>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 

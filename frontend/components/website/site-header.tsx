@@ -31,7 +31,7 @@ export function SiteHeader() {
   const [mobileGroup, setMobileGroup] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => { const on = () => setScrolled(window.scrollY > 24); on(); window.addEventListener("scroll", on, { passive: true }); return () => window.removeEventListener("scroll", on); }, []);
-  const solid = scrolled || mobileOpen;
+  const solid = scrolled || mobileOpen || pathname === "/";
 
   // Close menus on navigation (React "adjust state during render" pattern).
   const [prevPathname, setPrevPathname] = useState(pathname);
