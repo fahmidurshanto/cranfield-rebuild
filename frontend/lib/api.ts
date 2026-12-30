@@ -81,6 +81,26 @@ export interface LoginStats {
   DailyLast14Days: { date: string; count: number }[];
 }
 
+// Admin -> customer portal message (2026-12-30). Dismissing the popup
+// sets PopupDismissedAt only; the message stays highlighted until an
+// administrator deletes it (soft delete, kept in admin history).
+export interface PortalMessage {
+  ItemId: string;
+  _id: string;
+  UserId: string;
+  Subject: string;
+  Message: string;
+  CreatedBy?: string | null;
+  CreatedByName?: string | null;
+  CreatedAt?: string | null;
+  UpdatedAt?: string | null;
+  PopupDismissedAt?: string | null;
+  DeletedAt?: string | null;
+  DeletedBy?: string | null;
+  DeletedByName?: string | null;
+  Status: "awaiting-popup" | "seen" | "deleted";
+}
+
 export interface ApiEnvelope<T> {
   IsSuccess: boolean;
   Data: T;

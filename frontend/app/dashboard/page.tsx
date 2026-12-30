@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import AppShell from "@/components/layout/AppShell";
+import { PortalMessageBanners } from "@/components/portal-messages/PortalMessages";
 import { getUser, type SessionUser } from "@/lib/auth";
 import { apiFetch, type ApiEnvelope, type LoginStats } from "@/lib/api";
 import {
@@ -158,6 +159,8 @@ export default function DashboardPage() {
       : [];
     return (
       <AppShell hero={hero}>
+        <div className="space-y-4 sm:space-y-5">
+          <PortalMessageBanners />
         <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((card) => (
             <Link key={card.label} href={card.href} className="group">
@@ -172,6 +175,7 @@ export default function DashboardPage() {
               </Card>
             </Link>
           ))}
+        </div>
         </div>
       </AppShell>
     );

@@ -7,6 +7,10 @@ import { cn } from "@/lib/cn";
 import { clearSession, getToken, type SessionUser } from "@/lib/auth";
 import { apiFetch, logoutSession } from "@/lib/api";
 import { BrandMark } from "@/components/brand";
+import {
+  PortalMessageBadge,
+  PortalMessagesProvider,
+} from "@/components/portal-messages/PortalMessages";
 import { CornerMotif } from "@/components/geometric-motif";
 import {
   Avatar,
@@ -126,6 +130,7 @@ export default function AppShell({
   const nav = navFor(user);
 
   return (
+    <PortalMessagesProvider user={ready ? user : null}>
     <div className="flex min-h-dvh flex-col bg-canvas">
       {/* Navy band: floating white top bar, plus the dashboard hero. */}
       <div className="relative overflow-hidden bg-navy-950">
@@ -188,6 +193,7 @@ export default function AppShell({
               </nav>
 
               <div className="ml-auto flex items-center gap-2.5 sm:gap-4">
+                {ready && !isAdmin && <PortalMessageBadge />}
                 <div className="hidden items-center gap-3 md:flex">
                   <Avatar name={user?.DisplayName} email={user?.Email} />
                   <div className="min-w-0 leading-tight">
@@ -308,5 +314,6 @@ export default function AppShell({
         </div>
       </footer>
     </div>
+    </PortalMessagesProvider>
   );
 }

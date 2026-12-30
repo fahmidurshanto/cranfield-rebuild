@@ -151,3 +151,17 @@ export const IconHistory = base(
     <path d="M12 8v4.5l3 2" />
   </>,
 );
+
+export const IconMail = base(
+  <>
+    <rect x="3" y="5.5" width="18" height="13" rx="2" />
+    <path d="m3.5 7 8.5 6 8.5-6" />
+  </>,
+);
+
+export const IconBell = base(
+  <>
+    <path d="M6 16.5v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16.5Z" />
+    <path d="M10 21a2.2 2.2 0 0 0 4 0" />
+  </>,
+);

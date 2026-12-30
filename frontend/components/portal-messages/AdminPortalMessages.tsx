@@ -1,0 +1,272 @@
+"use client";
+
+// Admin side of portal messages (2026-12-30 client feature), shown on a
+// customer's detail page: compose an email-like message, see the full
+// record (sent / popup seen / deleted, including removed messages), and
+// delete a message once e.g. payment is confirmed — deletion removes it
+// from the customer portal but keeps the record here.
+
+import { useCallback, useEffect, useState } from "react";
+import { apiFetch, type ApiEnvelope, type PortalMessage } from "@/lib/api";
+import {
+  Button,
+  Card,
+  CardHeader,
+  ConfirmDialog,
+  Field,
+  IconMail,
+  IconPlus,
+  IconTrash,
+  Input,
+  Modal,
+  Skeleton,
+  Textarea,
+  useToast,
+} from "@/components/ui";
+import { formatMessageDate } from "./PortalMessages";
+
+function statusLabel(message: PortalMessage): { text: string; classes: string } {
+  if (message.DeletedAt) {
+    return { text: "Removed from customer portal", classes: "bg-slate-100 text-slate-600" };
+  }
+  if (message.PopupDismissedAt) {
+    return { text: "Seen by customer · highlighted", classes: "bg-gold-100 text-gold-800" };
+  }
+  return { text: "Waiting for customer popup", classes: "bg-red-50 text-red-700" };
+}
+
+export default function AdminPortalMessages({
+  userId,
+  customerName,
+}: {
+  userId: string;
+  customerName: string;
+}) {
+  const { toast } = useToast();
+  const [messages, setMessages] = useState<PortalMessage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<PortalMessage | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const res = await apiFetch<ApiEnvelope<PortalMessage[]>>(
+        `/portal-message/by-user/${userId}`,
+      );
+      setMessages(res.Data || []);
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Messages could not be loaded");
+    } finally {
+      setLoading(false);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<ApiEnvelope<PortalMessage[]>>(`/portal-message/by-user/${userId}`)
+      .then((res) => {
+        if (!cancelled) {
+          setMessages(res.Data || []);
+          setError("");
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Messages could not be loaded");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setSending(true);
+    try {
+      await apiFetch("/portal-message/create", {
+        method: "POST",
+        body: { UserId: userId, Subject: subject, Message: body },
+      });
+      setSubject("");
+      setBody("");
+      setComposeOpen(false);
+      toast("success", `Message sent to ${customerName}'s portal.`);
+      await refresh();
+    } catch (err) {
+      toast("error", err instanceof Error ? err.message : "Message could not be sent");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function remove() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await apiFetch(`/portal-message/${deleteTarget._id}`, { method: "DELETE" });
+      toast("success", "Message removed from the customer portal. The record stays here.");
+      setDeleteTarget(null);
+      await refresh();
+    } catch (err) {
+      toast("error", err instanceof Error ? err.message : "Delete failed");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader
+        title="Portal messages"
+        description={`Messages sent to ${customerName}'s portal — full record, including removed ones`}
+        action={
+          <Button variant="gold" onClick={() => setComposeOpen(true)}>
+            <IconPlus className="h-4.5 w-4.5" /> Send message
+          </Button>
+        }
+      />
+      <div className="px-5 py-5 sm:px-6">
+        {loading ? (
+          <div className="space-y-3" role="status" aria-label="Loading messages">
+            <Skeleton className="h-20 rounded-2xl" />
+            <Skeleton className="h-20 rounded-2xl" />
+          </div>
+        ) : error ? (
+          <p className="text-sm font-medium text-red-700">{error}</p>
+        ) : messages.length === 0 ? (
+          <p className="text-sm text-slate-500">
+            No messages sent yet. Use “Send message” to write one — it will pop up in the
+            customer&apos;s portal and stay highlighted there until you delete it.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {messages.map((message) => {
+              const status = statusLabel(message);
+              return (
+                <li
+                  key={message._id}
+                  className={
+                    message.DeletedAt
+                      ? "rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-4"
+                      : "rounded-2xl border border-gold-300 bg-gold-100/40 px-4 py-4"
+                  }
+                >
+                  <div className="flex flex-wrap items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-gold-300">
+                      <IconMail className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display text-[16px] font-bold tracking-tight break-words text-navy-950">
+                        {message.Subject}
+                      </p>
+                      <p className="mt-1 text-sm leading-relaxed break-words whitespace-pre-wrap text-slate-700">
+                        {message.Message}
+                      </p>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500">
+                        <span
+                          className={`rounded-full px-2.5 py-1 font-bold ${status.classes}`}
+                        >
+                          {status.text}
+                        </span>
+                        <span>
+                          Sent {formatMessageDate(message.CreatedAt)}
+                          {message.CreatedByName ? ` by ${message.CreatedByName}` : ""}
+                        </span>
+                        {message.PopupDismissedAt && (
+                          <span>Popup closed {formatMessageDate(message.PopupDismissedAt)}</span>
+                        )}
+                        {message.DeletedAt && (
+                          <span>
+                            Deleted {formatMessageDate(message.DeletedAt)}
+                            {message.DeletedByName ? ` by ${message.DeletedByName}` : ""}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {!message.DeletedAt && (
+                      <Button
+                        variant="dangerGhost"
+                        size="sm"
+                        onClick={() => setDeleteTarget(message)}
+                      >
+                        <IconTrash className="h-4 w-4" /> Delete
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <Modal
+        open={composeOpen}
+        onClose={() => !sending && setComposeOpen(false)}
+        title="Send portal message"
+        description={`To ${customerName} — pops up in their portal and stays highlighted until you delete it`}
+        wide
+      >
+        <form onSubmit={send} className="space-y-4">
+          <Field label="Subject" htmlFor="portal-message-subject">
+            <Input
+              id="portal-message-subject"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              maxLength={200}
+              required
+              placeholder="e.g. Payment request"
+            />
+          </Field>
+          <Field
+            label="Message"
+            htmlFor="portal-message-body"
+            hint="Plain text, written like an email. No real email is sent."
+          >
+            <Textarea
+              id="portal-message-body"
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              maxLength={5000}
+              required
+              rows={8}
+              placeholder={"Dear customer,\n\n…"}
+            />
+          </Field>
+          <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+            <Button
+              variant="secondary"
+              onClick={() => setComposeOpen(false)}
+              disabled={sending}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="gold" loading={sending}>
+              {sending ? "Sending…" : "Send message"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete this message?"
+        message={`“${deleteTarget?.Subject || ""}” will be removed from ${customerName}'s portal immediately. The record stays in this history.`}
+        confirmLabel="Delete message"
+        busy={deleting}
+        onConfirm={remove}
+        onClose={() => !deleting && setDeleteTarget(null)}
+      />
+    </Card>
+  );
+}
