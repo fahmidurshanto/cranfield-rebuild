@@ -55,12 +55,14 @@ export function PageHero({
         fill
         priority
         sizes="100vw"
-        className="object-cover opacity-40"
+        className="animate-kenburns object-cover opacity-50"
       />
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/75 to-navy-950/25"
       />
+      <div aria-hidden="true" className="animate-aurora absolute -top-24 right-[-8%] h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle,rgb(103_232_249/0.32),transparent_65%)] blur-2xl" />
+      <div aria-hidden="true" className="animate-aurora absolute bottom-[-50%] left-[25%] h-[340px] w-[340px] rounded-full bg-[radial-gradient(circle,rgb(199_156_61/0.38),transparent_65%)] blur-2xl [animation-delay:-5s]" />
       <Container className="relative py-16 sm:py-20 lg:py-24">
         <nav aria-label="Breadcrumb" className="animate-fade-up">
           <ol className="flex flex-wrap items-center gap-2 text-sm font-semibold text-navy-200">
@@ -83,7 +85,7 @@ export function PageHero({
         <p className="mt-8 text-xs font-bold tracking-[0.24em] text-gold-300 uppercase">
           {kicker}
         </p>
-        <h1 className="animate-fade-up mt-3 max-w-3xl font-display text-4xl leading-tight font-bold text-white sm:text-5xl">
+        <h1 className="text-vibrant animate-fade-up mt-3 max-w-3xl font-display text-4xl leading-tight font-bold sm:text-5xl">
           {title}
         </h1>
         <p className="animate-fade-up mt-5 max-w-3xl text-lg leading-relaxed text-navy-100">
@@ -120,7 +122,7 @@ export function Sections({ sections }: { sections: WebsiteSection[] }) {
               {section.bullets.map((bullet) => (
                 <li
                   key={bullet}
-                  className="flex gap-3 rounded-xl border border-navy-100 bg-white px-4 py-3.5 leading-relaxed text-slate-700 shadow-card"
+                  className="flex gap-3 rounded-xl border border-navy-100 bg-white px-4 py-3.5 leading-relaxed text-slate-700 shadow-card transition-all duration-500 hover:-translate-y-0.5 hover:border-gold-400/70 hover:shadow-lift"
                 >
                   <span
                     aria-hidden="true"
@@ -141,7 +143,7 @@ export function PageCard({ page }: { page: WebsitePage }) {
   return (
     <Link
       href={pageHref(page)}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-card transition-all hover:-translate-y-1 hover:shadow-lift"
+      className="card-shine group flex h-full flex-col overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-card transition-all duration-500 hover:-translate-y-2 hover:border-gold-400/70 hover:shadow-lift"
     >
       <span className="relative block aspect-[16/9] overflow-hidden">
         <Image
@@ -149,11 +151,11 @@ export function PageCard({ page }: { page: WebsitePage }) {
           alt={page.imageAlt}
           fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
+          className="object-cover transition-transform duration-[1200ms] group-hover:scale-110"
         />
         <span
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-navy-950/45 to-transparent"
+          className="absolute inset-0 bg-gradient-to-t from-navy-950/55 via-transparent to-cyan-500/10 opacity-80 transition-opacity group-hover:opacity-100"
         />
       </span>
       <span className="flex flex-1 flex-col p-6">
@@ -188,7 +190,7 @@ export function PageGrid({ pages }: { pages: WebsitePage[] }) {
 
 export function CtaBand() {
   return (
-    <section className="relative overflow-hidden bg-navy-900">
+    <section className="animate-gradient-x relative overflow-hidden bg-gradient-to-r from-navy-950 via-navy-800 to-cyan-950 bg-[length:200%_auto]">
       <div
         aria-hidden="true"
         className="absolute inset-0"
@@ -210,13 +212,13 @@ export function CtaBand() {
         <div className="flex flex-wrap gap-3">
           <Link
             href="/contact"
-            className="rounded-full bg-gold-500 px-7 py-3.5 font-bold text-navy-950 transition-colors hover:bg-gold-400"
+            className="btn-vibrant rounded-full px-7 py-3.5 font-bold text-navy-950"
           >
             Contact Us
           </Link>
           <Link
             href="/login"
-            className="rounded-full border border-white/40 px-7 py-3.5 font-bold text-white transition-colors hover:bg-white/10"
+            className="rounded-full border border-white/40 bg-white/5 px-7 py-3.5 font-bold text-white backdrop-blur transition-all hover:-translate-y-0.5 hover:border-cyan-300/70 hover:bg-white/15"
           >
             Customer Login
           </Link>
@@ -279,7 +281,7 @@ export function DetailPage({
               </ul>
               <Link
                 href="/contact"
-                className="mt-6 block rounded-full bg-gold-500 px-5 py-3 text-center font-bold text-navy-950 transition-colors hover:bg-gold-400"
+                className="btn-vibrant mt-6 block rounded-full px-5 py-3 text-center font-bold text-navy-950"
               >
                 Send Your Message
               </Link>

@@ -4,8 +4,10 @@ import { GROUPS, pageHref, pagesInGroup, SITE } from "@/lib/website-content";
 
 export function SiteFooter() {
   return (
-    <footer className="bg-navy-950 text-navy-100">
-      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
+    <footer className="relative overflow-hidden bg-navy-950 text-navy-100">
+      <div aria-hidden="true" className="animate-gradient-x h-[3px] bg-gradient-to-r from-gold-400 via-cyan-400 to-gold-500 bg-[length:200%_auto]" />
+      <div aria-hidden="true" className="animate-aurora pointer-events-none absolute -top-32 right-[-6%] h-[360px] w-[360px] rounded-full bg-[radial-gradient(circle,rgb(103_232_249/0.22),transparent_65%)] blur-2xl" />
+      <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
         <div>
           <span className="inline-block rounded-lg bg-white px-3 py-2">
             <Image

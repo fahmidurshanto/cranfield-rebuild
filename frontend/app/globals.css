@@ -36,6 +36,10 @@
   --animate-scale-in: scale-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-drawer-in: drawer-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-toast-in: toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-kenburns: kenburns 22s ease-in-out infinite alternate;
+  --animate-aurora: aurora 14s ease-in-out infinite alternate;
+  --animate-float-slow: float-slow 7s ease-in-out infinite;
+  --animate-gradient-x: gradient-x 6s ease infinite;
 
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(10px); }
@@ -52,6 +56,22 @@
   @keyframes drawer-in {
     from { transform: translateX(-100%); }
     to { transform: translateX(0); }
+  }
+  @keyframes kenburns {
+    from { transform: scale(1) translateY(0); }
+    to { transform: scale(1.14) translateY(-2.5%); }
+  }
+  @keyframes aurora {
+    from { transform: translate(-6%, -4%) rotate(0deg) scale(1); opacity: .55; }
+    to { transform: translate(7%, 6%) rotate(24deg) scale(1.25); opacity: .95; }
+  }
+  @keyframes float-slow {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+  @keyframes gradient-x {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
   }
   @keyframes toast-in {
     from { opacity: 0; transform: translateY(10px) scale(0.98); }
@@ -88,7 +108,33 @@ body {
 .stagger > *:nth-child(5) { animation-delay: 240ms; }
 .stagger > *:nth-child(6) { animation-delay: 300ms; }
 
+/* Vibrant website accents */
+.text-vibrant {
+  background-image: linear-gradient(100deg, #fff 20%, var(--color-gold-300) 45%, #67e8f9 70%, #fff 95%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-x 7s ease infinite;
+}
+.btn-vibrant {
+  background-image: linear-gradient(110deg, var(--color-gold-400), var(--color-gold-500) 45%, #f59e0b);
+  background-size: 200% auto;
+  transition: background-position .5s ease, transform .3s ease, box-shadow .3s ease;
+}
+.btn-vibrant:hover { background-position: right center; transform: translateY(-2px); box-shadow: 0 14px 34px -10px rgb(199 156 61 / .65); }
+.card-shine { position: relative; }
+.card-shine::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .35) 50%, transparent 70%);
+  transform: translateX(-120%); transition: transform .9s ease;
+}
+.card-shine:hover::after { transform: translateX(120%); }
+.reveal { opacity: 0; transform: translateY(34px); transition: opacity .8s cubic-bezier(.22,1,.36,1), transform .8s cubic-bezier(.22,1,.36,1); }
+.reveal.is-visible { opacity: 1; transform: none; }
+
 @media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
   html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

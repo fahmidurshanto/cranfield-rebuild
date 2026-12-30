@@ -47,14 +47,15 @@ export function SiteHeader() {
 
   const linkCls = (active: boolean) =>
     cn(
-      "rounded-md px-3 py-2 text-[15px] font-semibold whitespace-nowrap transition-colors",
+      "relative rounded-md px-3 py-2 text-[15px] font-semibold whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:bg-gradient-to-r after:from-gold-500 after:to-cyan-500 after:transition-transform after:duration-300 hover:after:scale-x-100",
       active
         ? "text-gold-700"
         : "text-navy-900 hover:bg-navy-50 hover:text-navy-950",
     );
 
   return (
-    <header className="sticky top-0 z-50 border-b border-navy-100 bg-white/95 shadow-[0_1px_12px_rgb(14_32_54/0.06)] backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-navy-100 bg-white/90 shadow-[0_1px_12px_rgb(14_32_54/0.06)] backdrop-blur-xl">
+      <div aria-hidden="true" className="animate-gradient-x h-[3px] bg-gradient-to-r from-gold-400 via-cyan-400 to-gold-500 bg-[length:200%_auto]" />
       <div className="mx-auto flex h-[72px] max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
@@ -100,7 +101,7 @@ export function SiteHeader() {
                 </button>
                 {open && (
                   <div className="absolute top-full left-0 min-w-72 pt-2">
-                    <ul className="animate-fade-in overflow-hidden rounded-xl border border-navy-100 bg-white py-2 shadow-lift">
+                    <ul className="animate-scale-in overflow-hidden rounded-2xl border border-navy-100 bg-white/95 py-2 shadow-lift backdrop-blur">
                       <li>
                         <Link
                           href={group.href}
@@ -135,7 +136,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/login"
-            className="ml-3 rounded-full bg-navy-900 px-5 py-2.5 text-[15px] font-bold whitespace-nowrap text-white transition-colors hover:bg-navy-700"
+            className="ml-3 rounded-full bg-gradient-to-r from-navy-900 via-navy-700 to-cyan-800 bg-[length:200%_auto] px-5 py-2.5 text-[15px] font-bold whitespace-nowrap text-white transition-all hover:-translate-y-0.5 hover:bg-right hover:shadow-lift"
           >
             Customer Login
           </Link>
