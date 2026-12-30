@@ -17,19 +17,6 @@ import {
   Input,
 } from "@/components/ui";
 
-const DEMO_ACCOUNTS = [
-  [
-    "Admin",
-    process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL || "admin@local.test",
-    process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD || "Admin@12345",
-  ],
-  [
-    "Customer",
-    process.env.NEXT_PUBLIC_DEMO_CUSTOMER_EMAIL || "customer@local.test",
-    process.env.NEXT_PUBLIC_DEMO_CUSTOMER_PASSWORD || "Customer@12345",
-  ],
-] as const;
-
 function GeometricPattern() {
   return (
     <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
@@ -229,28 +216,6 @@ export default function LoginPage() {
               <p className="mt-6 text-center text-[13px] text-slate-500">
                 Customer accounts are created by Cranfield administrators.
               </p>
-
-              <div className="mt-7 rounded-2xl border border-dashed border-gold-300 bg-gold-100/50 px-4 py-3.5">
-                <p className="text-[11px] font-bold tracking-[0.16em] text-gold-700 uppercase">
-                  Local demo — tap to fill
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {DEMO_ACCOUNTS.map(([label, demoEmail, demoPassword]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => {
-                        setEmail(demoEmail);
-                        setPassword(demoPassword);
-                        setError("");
-                      }}
-                      className="min-h-9 cursor-pointer rounded-full border border-gold-300 bg-white px-3.5 text-[13px] font-semibold text-navy-900 transition-all duration-200 hover:-translate-y-px hover:border-gold-500 hover:shadow-sm"
-                    >
-                      {label} · {demoEmail}
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
             <p className="mt-6 text-center text-xs text-slate-400">
               Trouble signing in? Contact your Cranfield administrator.
