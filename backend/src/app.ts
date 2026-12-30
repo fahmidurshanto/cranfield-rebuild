@@ -4,6 +4,7 @@ import { authRouter } from "./routes/auth.js";
 import { userRouter } from "./routes/users.js";
 import { storageRouter } from "./routes/storage.js";
 import { businessRouter } from "./routes/business.js";
+import { portalMessageRouter } from "./routes/portalMessages.js";
 
 export function createApp() {
   const app = express();
@@ -34,6 +35,7 @@ export function createApp() {
   app.use("/user", userRouter);
   app.use("/storage", storageRouter);
   app.use("/business", businessRouter);
+  app.use("/portal-message", portalMessageRouter);
 
   app.use((_req, res) => res.status(404).json({ message: "Not found" }));
   app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

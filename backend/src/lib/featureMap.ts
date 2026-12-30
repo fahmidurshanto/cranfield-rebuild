@@ -72,6 +72,13 @@ export const FALLBACK_ROLES: Record<string, string[]> = {
   "storage/getfile": ["admin", "customer", "appuser"],
   "storage/deletefile": ["admin", "customer", "appuser"], // own-document delete (2026-12-27)
   "business/sendemail": ["admin", "customer", "appuser", "annonymous"],
+  // Portal messages (2026-12-30): admin sends/deletes/reads history,
+  // the customer reads and dismisses their own (ownership in handler).
+  "portal-message/create": ["admin"],
+  "portal-message/mine": ["admin", "customer", "appuser"],
+  "portal-message/dismiss": ["admin", "customer", "appuser"],
+  "portal-message/by-user": ["admin"],
+  "portal-message/delete": ["admin"],
 };
 
 // Roles added on top of map rows for the three routes where the seeded

@@ -113,6 +113,27 @@ const featureEndpointMapSchema = new Schema(
   { strict: false, autoIndex: false, timestamps: true, collection: "featureendpointmaps" },
 );
 
+// Client-requested portal messages (2026-12-30). NEW additive collection:
+// existing collections/fields are untouched. One document per admin ->
+// customer message; soft-deleted rows stay as the admin audit record.
+const portalMessageSchema = new Schema(
+  {
+    _id: { type: String },
+    UserId: String,
+    Subject: String,
+    Message: String,
+    CreatedBy: String,
+    CreatedByName: String,
+    CreatedAt: Date,
+    UpdatedAt: Date,
+    PopupDismissedAt: Date,
+    DeletedAt: Date,
+    DeletedBy: String,
+    DeletedByName: String,
+  },
+  { strict: false, autoIndex: false, collection: "portalmessages" },
+);
+
 export const User = mongoose.models.User || mongoose.model("User", userSchema);
 export const FileInfo = mongoose.models.FileInfo || mongoose.model("FileInfo", fileInfoSchema);
 export const Contact = mongoose.models.Contact || mongoose.model("Contact", contactSchema);
@@ -121,3 +142,5 @@ export const UserLoginLog =
 export const FeatureEndpointMap =
   mongoose.models.FeatureEndpointMap ||
   mongoose.model("FeatureEndpointMap", featureEndpointMapSchema);
+export const PortalMessage =
+  mongoose.models.PortalMessage || mongoose.model("PortalMessage", portalMessageSchema);
