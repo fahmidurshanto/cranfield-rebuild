@@ -18,31 +18,40 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <>
-      {/* Hero — Phase 1: full-screen cinematic editorial */}
-      <section className="relative flex min-h-svh items-end overflow-hidden bg-ink">
-        <Image src="/website/opera.jpg" alt="Landmark resort destination served by Cranfield Commonwealth Trust" fill priority sizes="100vw" className="animate-kenburns object-cover opacity-60" />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-navy-950/30" />
-        <div aria-hidden="true" className="animate-aurora absolute -top-32 right-[-10%] h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgb(212_179_106/0.32),transparent_65%)] blur-2xl" />
-        <Container className="relative w-full pt-40 pb-20 sm:pb-24">
-          <p className="animate-fade-up flex items-center gap-4 text-xs font-bold tracking-[0.32em] text-champagne-300 uppercase sm:text-sm">
-            <span aria-hidden="true" className="h-px w-12 bg-champagne-400" />{HOME.heroKicker}
-          </p>
-          <h1 className="mt-6 font-display text-5xl leading-[1.04] font-medium text-white sm:text-7xl lg:text-8xl">
-            <span className="hero-line"><span>Cranfield</span></span>
-            <span className="hero-line"><span style={{animationDelay:"120ms"}}>Commonwealth</span></span>
-            <span className="hero-line"><span style={{animationDelay:"240ms"}} className="text-champagne-300 italic">Trust Limited</span></span>
-          </h1>
-          <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-            <p className="animate-fade-up max-w-xl text-lg leading-relaxed text-navy-100 sm:text-xl">{HOME.aboutLead}</p>
-            <div className="animate-fade-up flex flex-wrap gap-3">
+      {/* Hero — split editorial: ink panel + waterfront image panel */}
+      <section className="relative overflow-hidden bg-ink">
+        <div className="grid min-h-svh lg:grid-cols-[1.05fr_1fr]">
+          <div className="relative flex flex-col justify-center px-6 pt-36 pb-16 sm:px-12 lg:px-16 xl:px-24">
+            <div aria-hidden="true" className="animate-aurora absolute -bottom-40 -left-40 h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgb(212_179_106/0.22),transparent_65%)] blur-2xl" />
+            <p className="animate-fade-up relative flex items-center gap-4 text-xs font-bold tracking-[0.32em] text-champagne-300 uppercase sm:text-sm">
+              <span aria-hidden="true" className="h-px w-12 bg-champagne-400" />{HOME.heroKicker}
+            </p>
+            <h1 className="relative mt-7 font-display text-5xl leading-[1.05] font-medium text-white sm:text-6xl xl:text-7xl">
+              <span className="hero-line"><span>Cranfield</span></span>
+              <span className="hero-line"><span style={{animationDelay:"120ms"}}>Commonwealth</span></span>
+              <span className="hero-line"><span style={{animationDelay:"240ms"}} className="text-champagne-300 italic">Trust Limited</span></span>
+            </h1>
+            <p className="animate-fade-up relative mt-7 max-w-xl text-lg leading-relaxed text-navy-100">{HOME.aboutLead}</p>
+            <div className="animate-fade-up relative mt-10 flex flex-wrap gap-3">
               <Link href="/overview" className="btn-gold rounded-full px-8 py-4 font-bold text-navy-950">Discover CCTL</Link>
               <Link href="/contact" className="btn-ghost-light rounded-full border border-white/40 bg-white/5 px-8 py-4 font-bold text-white backdrop-blur">Contact Us</Link>
             </div>
+            <dl className="relative mt-14 grid grid-cols-2 gap-x-8 gap-y-6 border-t border-white/15 pt-8 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+              {HOME.stats.map((stat) => (
+                <div key={stat.label}>
+                  <dd className="font-display text-2xl font-bold text-champagne-300">{stat.value}</dd>
+                  <dt className="mt-1 text-[12px] leading-snug font-semibold tracking-wide text-white/60 uppercase">{stat.label}</dt>
+                </div>
+              ))}
+            </dl>
           </div>
-          <div aria-hidden="true" className="mt-16 flex items-center gap-4 text-[11px] font-bold tracking-[0.3em] text-white/60 uppercase">
-            <span className="animate-scroll-cue inline-block h-8 w-px bg-gradient-to-b from-champagne-300 to-transparent" /> Scroll
+          <div className="relative min-h-[52svh] lg:min-h-full">
+            <Image src="/website/hero-waterfront.webp" alt="Modern waterfront residences at dusk served by Cranfield Commonwealth Trust" fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="animate-kenburns object-cover" />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-ink/60 via-transparent to-transparent lg:bg-gradient-to-r" />
+            <div aria-hidden="true" className="absolute inset-4 border border-champagne-300/40 sm:inset-6" />
+            <p aria-hidden="true" className="absolute right-10 bottom-10 hidden text-[11px] font-bold tracking-[0.35em] text-white/80 uppercase [writing-mode:vertical-rl] lg:block">Est. trust &middot; Shared ownership</p>
           </div>
-        </Container>
+        </div>
       </section>
 
       {/* About CCTL — old home copy */}
