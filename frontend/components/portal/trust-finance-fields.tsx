@@ -37,6 +37,9 @@ type Values = Record<string, string | boolean>;
 
 function rawValue(values: Values, key: string): string {
   const v = values[key];
+  // Finance is stored as a Number in the database, the breakdown amounts
+  // as strings — accept both or the total renders as a dash.
+  if (typeof v === "number" && Number.isFinite(v)) return String(v);
   return typeof v === "string" ? v.trim() : "";
 }
 
@@ -149,7 +152,7 @@ export default function TrustFinanceFields({
               <p className="text-[11px] font-bold tracking-[0.18em] text-gold-300 uppercase">
                 Finance total
               </p>
-              <p className="mt-2 font-display text-4xl font-bold tracking-tight text-white tabular-nums">
+              <p className="mt-3 bg-gradient-to-r from-gold-200 via-gold-300 to-gold-500 bg-clip-text font-display text-5xl font-extrabold tracking-tight text-transparent tabular-nums drop-shadow-[0_2px_18px_rgb(212_175_55/0.35)] sm:text-6xl">
                 {formatAmount(rawValue(values, "Finance"))}
               </p>
               <p className="mt-2 text-[13px] text-navy-100/80">
