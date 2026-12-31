@@ -196,6 +196,20 @@ export function SiteHeader() {
         aria-label="Primary"
         className="fixed bottom-5 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-0.5 rounded-full border border-ivory-deep bg-ivory/85 px-3 py-2 shadow-[0_20px_50px_-16px_rgb(11_26_43/0.45)] backdrop-blur-xl xl:flex"
       >
+        <Link
+          href="/"
+          aria-label={`${SITE.name} — home`}
+          className="flex shrink-0 items-center rounded-full py-0.5 pr-1 pl-2 transition-transform hover:-translate-y-0.5"
+        >
+          <Image
+            src="/website/cctl-logo-whitebg.png"
+            alt={SITE.name}
+            width={966}
+            height={258}
+            className="h-9 w-auto"
+          />
+        </Link>
+        <span aria-hidden="true" className="mx-1.5 h-7 w-px shrink-0 bg-ivory-deep" />
         <Link href="/" className={linkCls(pathname === "/")}>
           Home
         </Link>
