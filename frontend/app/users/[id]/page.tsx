@@ -100,6 +100,43 @@ const LISTS = [
   },
 ] as const;
 
+
+// The Membership finance card above already shows Finance total + Oriental
+// travel / Viva Le Concierge Club / Nixdax breakdown from the trust fields.
+// For many records FinancialSummaryList holds exactly those same amounts
+// (plus an accumulated-total row), so showing both reads as a double show
+// (Saad vai feedback 2026-12-31). Customer view hides the embedded list
+// only when every row duplicates the membership card; any extra or
+// different entry keeps the list visible, and admin always keeps it so
+// both stored sources stay editable. Data and save flow are unchanged.
+function financialSummaryDuplicatesMembership(user: UserRecord | null): boolean {
+  const rows = user?.FinancialSummaryList ?? [];
+  if (!user || rows.length === 0) return true;
+  const amountOf = (v: unknown): number | null => {
+    const n = Number(String(v ?? "").replace(/[^0-9.\-]/g, ""));
+    return Number.isFinite(n) && String(v ?? "").trim() ? n : null;
+  };
+  const membershipAmounts = [
+    amountOf(user.Finance),
+    amountOf(user.OrientalTravel),
+    amountOf(user.VivaLeConciergeClub),
+    amountOf(user.Nixdax),
+  ].filter((n): n is number => n !== null);
+  if (membershipAmounts.length === 0) return false;
+  return rows.every((row) => {
+    const name = String(row.FieldName ?? "").toLowerCase();
+    const knownName =
+      name.includes("oriental") ||
+      name.includes("viva") ||
+      name.includes("nix") ||
+      name.includes("total") ||
+      name.includes("disbursement") ||
+      name.includes("finance");
+    const amount = amountOf(row.FieldAmount);
+    return knownName && amount !== null && membershipAmounts.includes(amount);
+  });
+}
+
 function DetailSkeleton() {
   return (
     <div className="space-y-6" role="status" aria-label="Loading customer">
@@ -384,7 +421,12 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
             )}
 
             <div data-embedded-lists className="grid items-start gap-4 lg:grid-cols-2">
-              {LISTS.map((list) => (
+              {LISTS.filter(
+                (list) =>
+                  isAdmin ||
+                  list.key !== "FinancialSummaryList" ||
+                  !financialSummaryDuplicatesMembership(user),
+              ).map((list) => (
                 <EmbeddedListEditor
                   key={`${id}-${list.key}`}
                   title={list.title}
