@@ -42,36 +42,27 @@ export default function HomePage() {
               <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-gradient-to-r from-champagne-400 to-cyan-500" />
               {HOME.heroKicker}
             </p>
-            <h1 className="relative isolate mt-9 font-display text-navy-950">
-              <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-64 w-[min(42rem,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(212_179_106/0.28),rgb(34_211_238/0.10),transparent)] blur-3xl" />
-              <span className="hero-line pb-1">
-                <span className="bg-gradient-to-b from-navy-700 via-navy-950 to-navy-800 bg-clip-text text-[3.65rem] leading-[0.95] font-semibold tracking-[-0.035em] text-transparent [filter:drop-shadow(0_12px_26px_rgb(8_22_39/0.14))] sm:text-[5.5rem] xl:text-[6.75rem]">
+            <h1 className="animate-fade-up relative mx-auto mt-10 max-w-3xl px-5 py-11 sm:px-14 sm:py-14">
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-t-[11rem] rounded-b-[2rem] border border-champagne-500/50 bg-white/35 shadow-[0_24px_60px_-28px_rgb(8_22_39/0.35)] backdrop-blur-[2px]" />
+              <span aria-hidden="true" className="pointer-events-none absolute inset-2.5 rounded-t-[10rem] rounded-b-[1.6rem] border border-champagne-500/35" />
+              <span aria-hidden="true" className="absolute top-5 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-gradient-to-br from-champagne-400 to-gold-600 shadow-[0_0_14px_rgb(212_179_106/0.8)]" />
+              <span className="relative block font-display">
+                <span className="block text-[13vw] leading-[1.02] font-medium tracking-[-0.02em] text-navy-950 [text-shadow:0_10px_30px_rgb(8_22_39/0.12)] sm:text-7xl xl:text-[5.25rem]">
                   Cranfield
                 </span>
-              </span>
-              <span className="hero-line hero-line--commonwealth mt-4 sm:mt-5">
-                <span style={{ animationDelay: "130ms" }}>
-                  <span aria-hidden="true" className="hero-rule hero-rule--left" />
-                  <span className="pl-[0.38em] font-sans text-[1.02rem] font-extrabold tracking-[0.38em] text-navy-700 uppercase sm:text-2xl xl:text-[1.65rem]">
-                    Commonwealth
-                  </span>
-                  <span aria-hidden="true" className="hero-rule hero-rule--right" />
+                <span className="block bg-gradient-to-r from-navy-950 via-navy-700 to-gold-600 bg-clip-text text-[11.5vw] leading-[1.08] font-medium tracking-[-0.02em] text-transparent sm:text-7xl xl:text-[5.25rem]">
+                  Commonwealth
                 </span>
               </span>
-              <span className="hero-line mt-3 pb-2 sm:mt-4">
-                <span
-                  style={{ animationDelay: "260ms" }}
-                  className="animate-gradient-x bg-gradient-to-r from-gold-700 via-champagne-400 to-gold-600 bg-[length:200%_auto] bg-clip-text pr-2 text-[3rem] leading-[1.05] font-medium text-transparent italic [filter:drop-shadow(0_10px_22px_rgb(169_127_44/0.20))] sm:text-6xl xl:text-[5rem]"
-                >
-                  Trust Limited
-                </span>
+              <span aria-hidden="true" className="relative mx-auto mt-7 flex max-w-xs items-center justify-center gap-3">
+                <span className="h-px flex-1 bg-gradient-to-r from-transparent to-champagne-500" />
+                <span className="h-1.5 w-1.5 rotate-45 bg-champagne-500" />
+                <span className="h-px flex-1 bg-gradient-to-l from-transparent to-champagne-500" />
+              </span>
+              <span className="relative mt-6 block pl-[0.55em] font-sans text-sm font-extrabold tracking-[0.55em] text-gold-700 uppercase sm:text-lg">
+                Trust Limited
               </span>
             </h1>
-            <div aria-hidden="true" className="animate-fade-up mx-auto mt-6 flex items-center justify-center gap-3" style={{ animationDelay: "380ms" }}>
-              <span className="h-px w-16 bg-gradient-to-r from-transparent to-champagne-500 sm:w-24" />
-              <span className="h-2 w-2 rotate-45 bg-gradient-to-br from-champagne-400 to-gold-600 shadow-[0_0_14px_rgb(212_179_106/0.75)]" />
-              <span className="h-px w-16 bg-gradient-to-l from-transparent to-champagne-500 sm:w-24" />
-            </div>
             <p className="animate-fade-up mx-auto mt-7 max-w-2xl text-[17px] leading-[1.8] text-slate-600" style={{animationDelay:"220ms"}}>{HOME.aboutLead}</p>
             <div className="animate-fade-up mt-10 flex flex-wrap justify-center gap-3" style={{animationDelay:"320ms"}}>
               <Link href="/overview" className="btn-gold rounded-full px-9 py-4 font-bold text-navy-950">Discover CCTL</Link>
