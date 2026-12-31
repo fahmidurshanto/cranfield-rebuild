@@ -110,6 +110,11 @@ export interface PortalMessage {
   /** Customer replies in this message thread (2026-12-31). */
   Replies?: PortalMessageReply[];
   LastReplyAt?: string | null;
+  /** Admin notification read-state (2026-12-31). */
+  AdminSeenReplyCount?: number;
+  UnreadReplyCount?: number;
+  /** Present on admin reply notifications. */
+  CustomerName?: string | null;
 }
 
 export interface ApiEnvelope<T> {

@@ -50,6 +50,12 @@ function serialize(message: any) {
       CreatedAt: r.CreatedAt ?? null,
     })),
     LastReplyAt: message.LastReplyAt ?? null,
+    AdminSeenReplyCount: message.AdminSeenReplyCount ?? 0,
+    UnreadReplyCount: Math.max(
+      0,
+      (Array.isArray(message.Replies) ? message.Replies.length : 0) -
+        (message.AdminSeenReplyCount ?? 0),
+    ),
     // Derived status for the admin history / customer highlight.
     Status: message.DeletedAt
       ? "deleted"
@@ -114,6 +120,8 @@ portalMessageRouter.post(
       DeletedByName: null,
       Replies: [],
       LastReplyAt: null,
+      AdminSeenReplyCount: 0,
+      AdminRepliesSeenAt: null,
     });
     return res.status(201).json({ IsSuccess: true, Data: serialize(created.toObject()) });
   },
@@ -211,6 +219,78 @@ portalMessageRouter.post(
       UserId: req.auth!.UserId,
     }).lean<any>();
     return res.status(201).json({ IsSuccess: true, Data: serialize(message) });
+  },
+);
+
+
+// GET /portal-message/admin-notifications — admin only (2026-12-31).
+// Customer replies the admin has not seen yet, newest reply first, so
+// the top-bar bell can notify wherever the admin currently is — not
+// only inside that customer's detail page. A reply is unread while the
+// thread holds more replies than AdminSeenReplyCount.
+portalMessageRouter.get(
+  "/admin-notifications",
+  featureMap("portal-message/admin-notifications"),
+  async (req: Request, res: Response) => {
+    if (!isAdmin(req)) return res.status(403).json({ message: "Forbidden" });
+    const candidates = await PortalMessage.find({
+      DeletedAt: null,
+      "Replies.0": { $exists: true },
+    })
+      .sort({ LastReplyAt: -1, _id: -1 })
+      .limit(HISTORY_LIMIT)
+      .lean<any[]>();
+    const unread = candidates.filter(
+      (m) => (m.Replies?.length || 0) > (m.AdminSeenReplyCount ?? 0),
+    );
+    const userIds = [...new Set(unread.map((m) => m.UserId))];
+    const users = userIds.length
+      ? await User.find({ _id: { $in: userIds } })
+          .select({ DisplayName: 1, FirstName: 1, LastName: 1, Email: 1 })
+          .lean<any[]>()
+      : [];
+    const nameById = new Map(
+      users.map((u) => [
+        u._id,
+        u.DisplayName ||
+          [u.FirstName, u.LastName].filter(Boolean).join(" ") ||
+          u.Email ||
+          null,
+      ]),
+    );
+    const data = unread.map((m) => ({
+      ...serialize(m),
+      CustomerName: nameById.get(m.UserId) ?? null,
+    }));
+    return res.json({
+      IsSuccess: true,
+      Data: data,
+      TotalCount: data.reduce((sum, m) => sum + m.UnreadReplyCount, 0),
+    });
+  },
+);
+
+// POST /portal-message/:id/mark-replies-seen — admin only. Opening the
+// customer's page (or the notification) marks the current replies seen
+// so the bell badge clears; a later reply raises it again.
+portalMessageRouter.post(
+  "/:id/mark-replies-seen",
+  featureMap("portal-message/mark-replies-seen"),
+  async (req: Request, res: Response) => {
+    if (!isAdmin(req)) return res.status(403).json({ message: "Forbidden" });
+    const id = String(req.params.id);
+    const message: any = await PortalMessage.findOne({ _id: id }).lean<any>();
+    if (!message) return res.status(404).json({ message: "Message not found" });
+    const now = new Date();
+    const seen = Array.isArray(message.Replies) ? message.Replies.length : 0;
+    await PortalMessage.updateOne(
+      { _id: id },
+      { $set: { AdminSeenReplyCount: seen, AdminRepliesSeenAt: now, UpdatedAt: now } },
+    );
+    message.AdminSeenReplyCount = seen;
+    message.AdminRepliesSeenAt = now;
+    message.UpdatedAt = now;
+    return res.json({ IsSuccess: true, Data: serialize(message) });
   },
 );
 

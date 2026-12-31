@@ -28,10 +28,16 @@ import { formatMessageDate } from "./PortalMessages";
 function statusLabel(message: PortalMessage): { text: string; classes: string } {
   const replyCount = message.Replies?.length || 0;
   if (!message.DeletedAt && replyCount > 0) {
-    return {
-      text: `Customer replied (${replyCount})`,
-      classes: "bg-emerald-100 text-emerald-800",
-    };
+    const unread = message.UnreadReplyCount || 0;
+    return unread > 0
+      ? {
+          text: `New customer reply (${unread} unread)`,
+          classes: "bg-red-600 text-white",
+        }
+      : {
+          text: `Customer replied (${replyCount})`,
+          classes: "bg-emerald-100 text-emerald-800",
+        };
   }
   if (message.DeletedAt) {
     return { text: "Removed from customer portal", classes: "bg-slate-100 text-slate-600" };
@@ -60,6 +66,26 @@ export default function AdminPortalMessages({
   const [deleteTarget, setDeleteTarget] = useState<PortalMessage | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+
+  // Opening this customer's page means the admin has seen the replies:
+  // clear the top-bar bell for these threads (2026-12-31).
+  const markRepliesSeen = useCallback(async (list: PortalMessage[]) => {
+    const unseen = list.filter((m) => (m.UnreadReplyCount || 0) > 0);
+    if (unseen.length === 0) return;
+    await Promise.allSettled(
+      unseen.map((m) =>
+        apiFetch(`/portal-message/${m._id}/mark-replies-seen`, { method: "POST" }),
+      ),
+    );
+    setMessages((current) =>
+      current.map((m) =>
+        unseen.some((u) => u._id === m._id)
+          ? { ...m, AdminSeenReplyCount: m.Replies?.length || 0, UnreadReplyCount: 0 }
+          : m,
+      ),
+    );
+  }, []);
+
   const refresh = useCallback(async () => {
     try {
       const res = await apiFetch<ApiEnvelope<PortalMessage[]>>(
@@ -67,12 +93,13 @@ export default function AdminPortalMessages({
       );
       setMessages(res.Data || []);
       setError("");
+      void markRepliesSeen(res.Data || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Messages could not be loaded");
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [userId, markRepliesSeen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -81,6 +108,7 @@ export default function AdminPortalMessages({
         if (!cancelled) {
           setMessages(res.Data || []);
           setError("");
+          void markRepliesSeen(res.Data || []);
         }
       })
       .catch((err) => {
@@ -94,7 +122,7 @@ export default function AdminPortalMessages({
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, markRepliesSeen]);
 
   // Customer replies appear without a manual reload.
   useEffect(() => {

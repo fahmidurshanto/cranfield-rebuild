@@ -134,6 +134,10 @@ const portalMessageSchema = new Schema(
     // [{ _id, Message, CreatedBy, CreatedByName, CreatedAt }].
     Replies: { type: Array, default: [] },
     LastReplyAt: Date,
+    // Admin notification read-state (2026-12-31): replies beyond this
+    // count are unread for administrators (bell badge in the top bar).
+    AdminSeenReplyCount: { type: Number, default: 0 },
+    AdminRepliesSeenAt: Date,
   },
   { strict: false, autoIndex: false, collection: "portalmessages" },
 );

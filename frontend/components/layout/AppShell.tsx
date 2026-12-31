@@ -12,6 +12,7 @@ import {
   PortalMessagesProvider,
 } from "@/components/portal-messages/PortalMessages";
 import { CornerMotif } from "@/components/geometric-motif";
+import { AdminReplyNotifications } from "@/components/portal-messages/AdminReplyNotifications";
 import {
   Avatar,
   IconDashboard,
@@ -194,6 +195,7 @@ export default function AppShell({
 
               <div className="ml-auto flex items-center gap-2.5 sm:gap-4">
                 {ready && !isAdmin && <PortalMessageBadge />}
+                {ready && isAdmin && <AdminReplyNotifications />}
                 <div className="hidden items-center gap-3 md:flex">
                   <Avatar name={user?.DisplayName} email={user?.Email} />
                   <div className="min-w-0 leading-tight">
