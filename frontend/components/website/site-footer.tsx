@@ -4,7 +4,7 @@ import { GROUPS, pageHref, pagesInGroup, SITE } from "@/lib/website-content";
 
 export function SiteFooter() {
   return (
-    <footer className="relative overflow-hidden bg-ink text-navy-100">
+    <footer className="relative overflow-hidden bg-ink text-navy-100 xl:pb-24">
       <div aria-hidden="true" className="h-px bg-gradient-to-r from-transparent via-champagne-400 to-transparent" />
       <div aria-hidden="true" className="animate-aurora pointer-events-none absolute -top-32 right-[-6%] h-[360px] w-[360px] rounded-full bg-[radial-gradient(circle,rgb(212_179_106/0.22),transparent_65%)] blur-2xl" />
       <div className="relative mx-auto px-4 pt-20 sm:px-6 lg:px-8 max-w-7xl"><p aria-hidden="true" className="font-display text-4xl sm:text-6xl text-white/10 leading-none">Cranfield Commonwealth<br/>Trust Limited</p></div>

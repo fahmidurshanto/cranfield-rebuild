@@ -57,6 +57,7 @@ export function SiteHeader() {
     );
 
   return (
+    <>
     <header className={cn("fixed inset-x-0 top-0 z-50 transition-all duration-500", solid ? cn("border-b border-ivory-deep bg-ivory/90 backdrop-blur-xl", scrolled ? "shadow-[0_12px_40px_-16px_rgb(11_26_43/0.45)]" : "shadow-[0_4px_20px_-12px_rgb(11_26_43/0.25)]") : "border-b border-white/10 bg-gradient-to-b from-navy-950/60 to-transparent")}>
       <div className="mx-auto flex h-[72px] max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Link
@@ -74,75 +75,14 @@ export function SiteHeader() {
           />
         </Link>
 
-        <nav aria-label="Primary" className="ml-auto hidden items-center gap-0.5 xl:flex">
-          <Link href="/" className={linkCls(pathname === "/")}>
-            Home
-          </Link>
-          <Link href="/overview" className={linkCls(pathname === "/overview")}>
-            Overview
-          </Link>
-          {GROUPS.map((group) => {
-            const active = pathname.startsWith(group.href);
-            const open = openGroup === group.key;
-            return (
-              <div
-                key={group.key}
-                className="relative"
-                onMouseEnter={() => setOpenGroup(group.key)}
-                onMouseLeave={() => setOpenGroup(null)}
-              >
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  aria-haspopup="true"
-                  onClick={() => setOpenGroup(open ? null : group.key)}
-                  className={cn(linkCls(active), "flex items-center gap-1")}
-                >
-                  {group.title}
-                  <Chevron open={open} />
-                </button>
-                {open && (
-                  <div className="absolute top-full left-0 min-w-72 pt-2">
-                    <ul className="animate-scale-in origin-top overflow-hidden rounded-2xl border border-navy-100 bg-white/95 py-2 shadow-lift backdrop-blur">
-                      <li>
-                        <Link
-                          href={group.href}
-                          className="block px-5 py-2.5 text-[15px] font-bold text-navy-950 hover:bg-navy-50"
-                        >
-                          All {group.title}
-                        </Link>
-                      </li>
-                      {pagesInGroup(group.key).map((page) => (
-                        <li key={page.slug}>
-                          <Link
-                            href={pageHref(page)}
-                            className={cn(
-                              "block px-5 py-2.5 text-[15px] hover:bg-navy-50",
-                              pathname === pageHref(page)
-                                ? "font-bold text-gold-700"
-                                : "text-slate-700",
-                            )}
-                          >
-                            {page.navLabel}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-          <Link href="/contact" className={linkCls(pathname === "/contact")}>
-            Contact
-          </Link>
+        <div className="ml-auto hidden items-center xl:flex">
           <Link
             href="/login"
-            className={cn("ml-3 rounded-full px-5 py-2.5 text-[15px] font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 hover:shadow-lift", solid ? "bg-navy-900 text-white hover:bg-navy-800" : "btn-gold text-navy-950")}
+            className={cn("rounded-full px-5 py-2.5 text-[15px] font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 hover:shadow-lift", solid ? "bg-navy-900 text-white hover:bg-navy-800" : "btn-gold text-navy-950")}
           >
             Customer Login
           </Link>
-        </nav>
+        </div>
 
         <div className="ml-auto flex items-center gap-2 xl:hidden">
           <Link
@@ -176,6 +116,7 @@ export function SiteHeader() {
           </button>
         </div>
       </div>
+
 
       {mobileOpen && (
         <div className="absolute inset-x-0 top-full z-40 h-[calc(100dvh-72px)] overflow-y-auto bg-ivory xl:hidden">
@@ -249,5 +190,74 @@ export function SiteHeader() {
         </div>
       )}
     </header>
+      {/* Hybrid navbar (desktop only): floating bottom pill with main nav.
+          Below xl the top header + hamburger above stays exactly as before. */}
+      <nav
+        aria-label="Primary"
+        className="fixed bottom-5 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-0.5 rounded-full border border-ivory-deep bg-ivory/85 px-3 py-2 shadow-[0_20px_50px_-16px_rgb(11_26_43/0.45)] backdrop-blur-xl xl:flex"
+      >
+        <Link href="/" className={linkCls(pathname === "/")}>
+          Home
+        </Link>
+        <Link href="/overview" className={linkCls(pathname === "/overview")}>
+          Overview
+        </Link>
+        {GROUPS.map((group) => {
+          const active = pathname.startsWith(group.href);
+          const open = openGroup === group.key;
+          return (
+            <div
+              key={group.key}
+              className="relative"
+              onMouseEnter={() => setOpenGroup(group.key)}
+              onMouseLeave={() => setOpenGroup(null)}
+            >
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-haspopup="true"
+                onClick={() => setOpenGroup(open ? null : group.key)}
+                className={cn(linkCls(active), "flex items-center gap-1")}
+              >
+                {group.title}
+                <Chevron open={open} />
+              </button>
+              {open && (
+                <div className="absolute bottom-full left-0 min-w-72 pb-3">
+                  <ul className="animate-scale-in origin-bottom overflow-hidden rounded-2xl border border-navy-100 bg-white/95 py-2 shadow-lift backdrop-blur">
+                    <li>
+                      <Link
+                        href={group.href}
+                        className="block px-5 py-2.5 text-[15px] font-bold text-navy-950 hover:bg-navy-50"
+                      >
+                        All {group.title}
+                      </Link>
+                    </li>
+                    {pagesInGroup(group.key).map((page) => (
+                      <li key={page.slug}>
+                        <Link
+                          href={pageHref(page)}
+                          className={cn(
+                            "block px-5 py-2.5 text-[15px] hover:bg-navy-50",
+                            pathname === pageHref(page)
+                              ? "font-bold text-gold-700"
+                              : "text-slate-700",
+                          )}
+                        >
+                          {page.navLabel}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        <Link href="/contact" className={linkCls(pathname === "/contact")}>
+          Contact
+        </Link>
+      </nav>
+    </>
   );
 }
