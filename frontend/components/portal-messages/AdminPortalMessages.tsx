@@ -6,7 +6,8 @@
 // delete a message once e.g. payment is confirmed — deletion removes it
 // from the customer portal but keeps the record here.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { apiFetch, type ApiEnvelope, type PortalMessage } from "@/lib/api";
 import {
   Button,
@@ -56,6 +57,19 @@ export default function AdminPortalMessages({
   customerName: string;
 }) {
   const { toast } = useToast();
+  // A bell notification links here with ?portalMessage=<id>: scroll
+  // straight to that message's reply thread and highlight it, so the
+  // admin lands on the reply itself, not the top of the page.
+  const focusedMessageId = useSearchParams().get("portalMessage");
+  const [highlightExpiredFor, setHighlightExpiredFor] = useState<string | null>(
+    null,
+  );
+  const handledFocus = useRef<string | null>(null);
+  const highlightedId =
+    focusedMessageId &&
+    highlightExpiredFor !== `${userId}:${focusedMessageId}`
+      ? focusedMessageId
+      : null;
   const [messages, setMessages] = useState<PortalMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -123,6 +137,27 @@ export default function AdminPortalMessages({
       cancelled = true;
     };
   }, [userId, markRepliesSeen]);
+
+  useEffect(() => {
+    if (!focusedMessageId || loading) return;
+    const focusKey = `${userId}:${focusedMessageId}`;
+    if (handledFocus.current === focusKey) return;
+    if (!messages.some((m) => m._id === focusedMessageId)) return;
+    handledFocus.current = focusKey;
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById(`portal-message-${focusedMessageId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+    const clear = window.setTimeout(
+      () => setHighlightExpiredFor(focusKey),
+      6000,
+    );
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(clear);
+    };
+  }, [focusedMessageId, loading, messages, userId]);
 
   // Customer replies appear without a manual reload.
   useEffect(() => {
@@ -198,11 +233,16 @@ export default function AdminPortalMessages({
               return (
                 <li
                   key={message._id}
-                  className={
+                  id={`portal-message-${message._id}`}
+                  className={`scroll-mt-32 rounded-2xl border px-4 py-4 transition-shadow duration-500 ${
                     message.DeletedAt
-                      ? "rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-4"
-                      : "rounded-2xl border border-logo-blue-200 bg-logo-blue-50/80 px-4 py-4"
-                  }
+                      ? "border-slate-200 bg-slate-50/60"
+                      : "border-logo-blue-200 bg-logo-blue-50/80"
+                  } ${
+                    highlightedId === message._id
+                      ? "border-emerald-400 shadow-[0_0_0_4px_rgb(16_185_129/0.35)]"
+                      : ""
+                  }`}
                 >
                   <div className="flex flex-wrap items-start gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-logo-blue-600 to-logo-blue-900 text-gold-300 shadow-[0_8px_20px_-8px_rgb(13_79_156/0.9)]">
@@ -236,7 +276,14 @@ export default function AdminPortalMessages({
                         )}
                       </div>
                       {(message.Replies?.length || 0) > 0 && (
-                        <ul className="mt-3 space-y-2" aria-label="Customer replies">
+                        <ul
+                          className={`mt-3 space-y-2 rounded-xl transition-shadow duration-500 ${
+                            highlightedId === message._id
+                              ? "shadow-[0_0_0_3px_rgb(16_185_129/0.45)]"
+                              : ""
+                          }`}
+                          aria-label="Customer replies"
+                        >
                           {message.Replies!.map((reply) => (
                             <li
                               key={reply._id}

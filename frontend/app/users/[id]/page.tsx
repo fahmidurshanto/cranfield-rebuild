@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { Suspense, use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import AdminPortalMessages from "@/components/portal-messages/AdminPortalMessages";
@@ -439,7 +439,9 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
             </form>
 
             {isAdmin && (user.Roles || []).includes("customer") && (
-              <AdminPortalMessages userId={id} customerName={displayName} />
+              <Suspense fallback={null}>
+                <AdminPortalMessages userId={id} customerName={displayName} />
+              </Suspense>
             )}
 
             <div data-embedded-lists className="grid items-start gap-4 lg:grid-cols-2">

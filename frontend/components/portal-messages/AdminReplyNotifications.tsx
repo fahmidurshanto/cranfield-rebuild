@@ -6,7 +6,8 @@
 // detail page, so an admin anywhere else was never notified. Polls
 // every 10s (and on window focus); a rising unread count also raises a
 // toast. Clicking a notification marks that thread seen and opens the
-// customer's page, where the full thread lives.
+// customer's reply thread itself (scrolled to and highlighted on the
+// customer's page), not just the top of that page.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -106,7 +107,9 @@ export function AdminReplyNotifications() {
     } catch {
       // Still navigate; opening the customer page marks it seen too.
     }
-    router.push(`/users/${message.UserId}`);
+    router.push(
+      `/users/${message.UserId}?portalMessage=${encodeURIComponent(message._id)}#portal-message-${message._id}`,
+    );
   }
 
   return (
@@ -190,7 +193,7 @@ export function AdminReplyNotifications() {
                           </span>
                         )}
                         <span className="mt-1 block text-xs text-slate-400">
-                          {formatMessageDate(message.LastReplyAt)} · Tap to open
+                          {formatMessageDate(message.LastReplyAt)} · Tap to open reply
                         </span>
                       </button>
                     </li>
