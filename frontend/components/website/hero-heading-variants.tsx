@@ -3,17 +3,19 @@
 import { useState } from "react";
 
 const VARIANTS = [
-  "Classic Editorial",
-  "Arch Plaque",
-  "Stacked Caps",
-  "Navy Plaque",
-  "Outline Ghost",
-  "Ruled Lines",
-  "Metallic Gradient",
+  "Swiss Brutalist",
+  "Editorial Overlap",
+  "Dark Cinematic",
+  "Minimal Corporate",
+  "Art Deco Frame",
+  "Sticker Pills",
+  "Broadsheet Masthead",
 ] as const;
 
 /**
- * Temporary heading-design picker: 7 designs, SAME heading text in every one
+ * Temporary heading-design picker: 7 TRULY different kinds of design
+ * (different layout, alignment, type system, colour and shape — not
+ * recolours of one another), SAME heading text in every one
  * ("Cranfield Commonwealth Trust Limited" + the incorporated kicker).
  * Pick one (buttons top-left of the hero), then the other six get removed.
  */
@@ -50,137 +52,175 @@ export function HeroHeadingVariants({ kicker }: { kicker: string }) {
         </div>
       </div>
 
-      <p className="animate-fade-up inline-flex items-center gap-2.5 rounded-full border border-champagne-400/50 bg-white/70 px-5 py-2 text-[11px] font-bold tracking-[0.28em] text-gold-700 uppercase shadow-sm backdrop-blur sm:text-xs">
-        <span
-          aria-hidden="true"
-          className="h-2 w-2 animate-pulse rounded-full bg-gradient-to-r from-champagne-400 to-cyan-500"
-        />
-        {kicker}
-      </p>
-
+      {/* 1 — SWISS BRUTALIST: left-aligned, black grotesque caps, red bar,
+          mono kicker on a hard rule. No serif, no gold, no centring. */}
       {variant === 1 && (
-        <h1 className="mt-8 font-display text-5xl leading-[1.02] font-medium text-navy-950 sm:text-7xl xl:text-[5.4rem]">
-          <span className="hero-line">
-            <span>Cranfield Commonwealth</span>
-          </span>{" "}
-          <span className="hero-line">
-            <span
-              style={{ animationDelay: "140ms" }}
-              className="animate-gradient-x bg-gradient-to-r from-champagne-500 via-gold-600 to-cyan-700 bg-[length:200%_auto] bg-clip-text text-transparent italic"
-            >
+        <div className="animate-fade-up text-left">
+          <p className="border-t-4 border-black pt-3 font-mono text-[10px] font-bold tracking-[0.18em] text-black uppercase sm:text-[11px]">
+            {kicker}
+          </p>
+          <h1 className="mt-6 font-sans font-black tracking-[-0.03em] text-black uppercase">
+            <span className="block text-[15vw] leading-[0.92] sm:text-8xl xl:text-[7rem]">
+              Cranfield
+            </span>
+            <span className="block text-[10.5vw] leading-[0.98] sm:text-6xl xl:text-[4.6rem]">
+              Commonwealth
+            </span>
+            <span className="mt-4 flex items-center gap-4 text-[8vw] leading-none sm:text-5xl xl:text-[3.4rem]">
+              <span aria-hidden="true" className="h-[0.72em] w-[0.28em] shrink-0 bg-red-600" />
               Trust Limited
             </span>
-          </span>
-        </h1>
+          </h1>
+        </div>
       )}
 
+      {/* 2 — EDITORIAL OVERLAP: fashion-magazine italic serif, lines offset
+          and overlapping, burgundy + olive, thin vertical rule. */}
       {variant === 2 && (
-        <h1 className="animate-fade-up mx-auto mt-9 max-w-2xl rounded-t-[10rem] rounded-b-[2rem] border-2 border-champagne-400/70 bg-white/55 px-6 pt-12 pb-10 shadow-lift backdrop-blur sm:px-12">
+        <div className="animate-fade-up relative px-2 sm:px-10">
           <span
             aria-hidden="true"
-            className="mx-auto mb-6 block h-2 w-2 rotate-45 bg-gradient-to-br from-champagne-400 to-gold-600 shadow-[0_0_14px_rgb(212_179_106/0.9)]"
+            className="absolute top-2 bottom-2 left-0 hidden w-px bg-rose-900/40 sm:block"
           />
-          <span className="block font-display text-[11vw] leading-[1.08] font-medium text-navy-950 sm:text-6xl">
-            Cranfield{" "}
-            <span className="bg-gradient-to-r from-navy-950 via-gold-600 to-champagne-500 bg-clip-text text-transparent">
+          <p className="text-left font-display text-xs tracking-[0.32em] text-rose-900 uppercase italic sm:text-sm">
+            {kicker}
+          </p>
+          <h1 className="mt-4 font-display font-normal">
+            <span className="block -rotate-2 text-left text-[14vw] leading-[0.95] text-rose-950 italic sm:text-8xl xl:text-[6.8rem]">
+              Cranfield
+            </span>
+            <span className="relative z-10 -mt-[0.35em] block rotate-1 text-right text-[10vw] leading-[0.95] font-bold tracking-tight text-lime-800 sm:text-7xl xl:text-[5.4rem]">
               Commonwealth
             </span>
-          </span>
-          <span
-            aria-hidden="true"
-            className="mx-auto mt-7 flex max-w-[220px] items-center gap-3"
-          >
-            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-champagne-500" />
-            <span className="h-1.5 w-1.5 rotate-45 bg-champagne-500" />
-            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-champagne-500" />
-          </span>
-          <span className="mt-6 block text-sm font-extrabold tracking-[0.5em] text-gold-700 uppercase sm:text-base">
-            Trust Limited
-          </span>
-        </h1>
-      )}
-
-      {variant === 3 && (
-        <h1 className="animate-fade-up mt-10 font-sans font-extrabold tracking-[0.08em] text-navy-950 uppercase">
-          <span className="block text-[13vw] leading-[1.05] sm:text-7xl xl:text-[5.2rem]">
-            Cranfield
-          </span>
-          <span className="mt-2 block bg-gradient-to-r from-gold-700 via-champagne-500 to-gold-600 bg-clip-text text-[9vw] leading-[1.1] tracking-[0.22em] text-transparent sm:text-5xl xl:text-[3.4rem]">
-            Commonwealth
-          </span>
-          <span className="mt-4 block text-lg font-bold tracking-[0.65em] text-slate-500 sm:text-xl">
-            Trust Limited
-          </span>
-        </h1>
-      )}
-
-      {variant === 4 && (
-        <h1 className="animate-fade-up relative mx-auto mt-9 max-w-3xl overflow-hidden rounded-[2.2rem] bg-navy-950 px-6 py-12 shadow-lift sm:px-14">
-          <span
-            aria-hidden="true"
-            className="animate-aurora absolute -top-24 left-1/2 h-56 w-[480px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(212_179_106/0.40),rgb(34_211_238/0.16),transparent)] blur-3xl"
-          />
-          <span className="relative block font-display text-[11vw] leading-[1.08] font-medium text-ivory sm:text-6xl xl:text-[4.4rem]">
-            Cranfield Commonwealth
-          </span>
-          <span className="animate-gradient-x relative mt-3 block bg-gradient-to-r from-champagne-300 via-gold-400 to-cyan-300 bg-[length:200%_auto] bg-clip-text font-display text-[11vw] leading-[1.08] text-transparent italic sm:text-6xl xl:text-[4.4rem]">
-            Trust Limited
-          </span>
-        </h1>
-      )}
-
-      {variant === 5 && (
-        <h1 className="animate-fade-up mt-9 font-display font-bold">
-          <span className="block text-[12vw] leading-[1.04] tracking-tight text-transparent [-webkit-text-stroke:2px_rgb(11_26_43/0.75)] sm:text-7xl xl:text-[5.6rem]">
-            Cranfield Commonwealth
-          </span>
-          <span className="mt-1 block bg-gradient-to-r from-gold-700 via-champagne-500 to-gold-600 bg-clip-text text-[12vw] leading-[1.04] text-transparent italic drop-shadow-[0_10px_24px_rgb(184_147_74/0.35)] sm:text-7xl xl:text-[5.6rem]">
-            Trust Limited
-          </span>
-        </h1>
-      )}
-
-      {variant === 6 && (
-        <h1 className="animate-fade-up mx-auto mt-10 max-w-2xl font-display font-medium text-navy-950">
-          <span className="flex items-center gap-5">
-            <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-transparent to-champagne-500" />
-            <span className="text-[12vw] leading-none sm:text-7xl">Cranfield</span>
-            <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-l from-transparent to-champagne-500" />
-          </span>
-          <span className="mt-4 flex items-center gap-5">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-champagne-500" />
-            <span className="flex-1 text-[10vw] leading-none tracking-[0.06em] sm:text-6xl">
-              Commonwealth
-            </span>
-            <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-champagne-500" />
-          </span>
-          <span className="mt-6 flex items-center gap-5">
-            <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-transparent to-navy-950/40" />
-            <span className="bg-gradient-to-r from-gold-700 to-champagne-500 bg-clip-text text-[10vw] leading-none text-transparent italic sm:text-6xl">
+            <span className="mt-3 block text-center text-[7vw] leading-none tracking-[0.42em] text-slate-700 uppercase sm:text-3xl">
               Trust Limited
             </span>
-            <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-l from-transparent to-navy-950/40" />
-          </span>
-        </h1>
+          </h1>
+        </div>
       )}
 
-      {variant === 7 && (
-        <h1 className="animate-fade-up mt-9 font-display font-semibold">
-          <span className="animate-gradient-x block bg-gradient-to-r from-navy-950 via-gold-600 to-cyan-700 bg-[length:220%_auto] bg-clip-text text-[12vw] leading-[1.05] tracking-[-0.01em] text-transparent drop-shadow-[0_12px_30px_rgb(8_22_39/0.14)] sm:text-7xl xl:text-[5.6rem]">
-            Cranfield Commonwealth
-          </span>
-          <span className="animate-gradient-x mt-1 block bg-gradient-to-r from-gold-700 via-champagne-400 to-gold-600 bg-[length:220%_auto] bg-clip-text text-[12vw] leading-[1.05] text-transparent italic drop-shadow-[0_12px_30px_rgb(184_147_74/0.30)] sm:text-7xl xl:text-[5.6rem]">
-            Trust Limited
-          </span>
+      {/* 3 — DARK CINEMATIC: full dark panel, glowing cyan mono/condensed
+          feel, scanline texture, left aligned inside the panel. */}
+      {variant === 3 && (
+        <div className="animate-fade-up relative overflow-hidden rounded-none bg-black px-6 py-10 text-left shadow-[0_30px_80px_rgb(0_0_0/0.45)] sm:px-10 sm:py-12">
           <span
             aria-hidden="true"
-            className="mx-auto mt-8 flex max-w-xs items-center justify-center gap-3"
+            className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent,transparent_3px,rgb(103_232_249/0.06)_3px,rgb(103_232_249/0.06)_4px)]"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute -top-20 right-0 h-56 w-56 rounded-full bg-cyan-400/25 blur-3xl"
+          />
+          <p className="relative font-mono text-[10px] tracking-[0.3em] text-cyan-300 uppercase sm:text-[11px]">
+            {kicker}
+          </p>
+          <h1 className="relative mt-6 font-sans font-extrabold tracking-[0.02em] uppercase">
+            <span className="block text-[12vw] leading-[1.02] text-white drop-shadow-[0_0_18px_rgb(103_232_249/0.55)] sm:text-7xl xl:text-[5.2rem]">
+              Cranfield
+            </span>
+            <span className="block text-[9vw] leading-[1.05] text-cyan-300 drop-shadow-[0_0_22px_rgb(34_211_238/0.8)] sm:text-6xl xl:text-[4.2rem]">
+              Commonwealth
+            </span>
+            <span className="mt-5 inline-block border border-fuchsia-400/70 px-4 py-2 font-mono text-sm font-bold tracking-[0.45em] text-fuchsia-300 sm:text-base">
+              Trust Limited
+            </span>
+          </h1>
+        </div>
+      )}
+
+      {/* 4 — MINIMAL CORPORATE: quiet SaaS style, sentence case, medium
+          weight, small blue dot, yellow highlighter swipe. Lots of air. */}
+      {variant === 4 && (
+        <div className="animate-fade-up mx-auto max-w-2xl text-left">
+          <p className="inline-flex items-center gap-2 rounded-md bg-blue-50 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-blue-700 uppercase">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+            {kicker}
+          </p>
+          <h1 className="mt-8 font-sans text-[11vw] leading-[1.12] font-medium tracking-[-0.02em] text-slate-900 sm:text-6xl xl:text-[4.3rem]">
+            Cranfield Commonwealth{" "}
+            <span className="bg-[linear-gradient(transparent_58%,rgb(253_224_71/0.85)_58%)] px-1 whitespace-nowrap">
+              Trust Limited
+            </span>
+            <span aria-hidden="true" className="text-blue-600">.</span>
+          </h1>
+        </div>
+      )}
+
+      {/* 5 — ART DECO FRAME: symmetrical, double gold frame with stepped
+          corners, sunburst rays, letter-spaced small caps. */}
+      {variant === 5 && (
+        <div className="animate-fade-up relative mx-auto max-w-2xl border-2 border-gold-600/80 px-5 py-10 sm:px-12 sm:py-12">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-2 border border-gold-600/50" />
+          <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 bg-gold-600" />
+          <span aria-hidden="true" className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 bg-gold-600" />
+          <span
+            aria-hidden="true"
+            className="mx-auto mb-6 flex items-end justify-center gap-1.5"
           >
-            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-champagne-500" />
-            <span className="h-1.5 w-1.5 rotate-45 bg-champagne-500 shadow-[0_0_12px_rgb(212_179_106/0.8)]" />
-            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-champagne-500" />
+            {[-36, -24, -12, 0, 12, 24, 36].map((deg) => (
+              <span
+                key={deg}
+                className="block h-8 w-0.5 origin-bottom bg-gradient-to-t from-gold-600 to-champagne-400"
+                style={{ transform: `rotate(${deg}deg)` }}
+              />
+            ))}
           </span>
-        </h1>
+          <p className="relative text-[10px] font-bold tracking-[0.34em] text-gold-700 uppercase sm:text-[11px]">
+            {kicker}
+          </p>
+          <h1 className="relative mt-6 font-display font-medium tracking-[0.14em] text-navy-950 uppercase">
+            <span className="block text-[10vw] leading-[1.15] sm:text-6xl">Cranfield</span>
+            <span className="mt-2 block text-[7.5vw] leading-[1.2] text-gold-700 sm:text-4xl">
+              Commonwealth
+            </span>
+            <span className="mt-5 block text-sm font-bold tracking-[0.6em] text-navy-950 sm:text-base">
+              Trust Limited
+            </span>
+          </h1>
+        </div>
+      )}
+
+      {/* 6 — STICKER PILLS: each word a chunky rotated coloured pill,
+          playful modern, heavy rounded sans, drop shadows. */}
+      {variant === 6 && (
+        <div className="animate-fade-up">
+          <p className="inline-block -rotate-1 rounded-full bg-slate-900 px-4 py-1.5 text-[10px] font-extrabold tracking-[0.2em] text-white uppercase shadow-lg sm:text-[11px]">
+            {kicker}
+          </p>
+          <h1 className="mt-8 flex flex-col items-center gap-3 font-sans font-black tracking-tight sm:gap-4">
+            <span className="-rotate-2 rounded-full bg-violet-600 px-7 py-2 text-[11vw] leading-[1.05] text-white shadow-[0_16px_36px_rgb(124_58_237/0.45)] sm:px-10 sm:text-7xl">
+              Cranfield
+            </span>
+            <span className="rotate-1 rounded-full bg-amber-400 px-7 py-2 text-[8.5vw] leading-[1.05] text-slate-950 shadow-[0_16px_36px_rgb(245_158_11/0.45)] sm:px-10 sm:text-6xl">
+              Commonwealth
+            </span>
+            <span className="-rotate-1 rounded-full bg-emerald-500 px-7 py-2 text-[8.5vw] leading-[1.05] text-white shadow-[0_16px_36px_rgb(16_185_129/0.45)] sm:px-10 sm:text-6xl">
+              Trust Limited
+            </span>
+          </h1>
+        </div>
+      )}
+
+      {/* 7 — BROADSHEET MASTHEAD: newspaper nameplate, black on white,
+          thick/thin rules above and below, small-caps serif, no colour. */}
+      {variant === 7 && (
+        <div className="animate-fade-up bg-white px-4 py-8 shadow-[0_1px_0_rgb(0_0_0/0.08)] sm:px-10">
+          <div aria-hidden="true" className="border-t-8 border-black" />
+          <div aria-hidden="true" className="mt-1 border-t border-black" />
+          <p className="mt-4 font-display text-[10px] tracking-[0.28em] text-black uppercase sm:text-[11px]">
+            {kicker}
+          </p>
+          <h1 className="mt-4 font-display font-black tracking-[-0.01em] text-black [font-variant:small-caps]">
+            <span className="block text-[12.5vw] leading-[1.02] sm:text-7xl xl:text-[5.4rem]">
+              Cranfield Commonwealth
+            </span>
+            <span className="mt-1 block text-[10vw] leading-[1.05] font-medium italic sm:text-6xl xl:text-[4.4rem]">
+              Trust Limited
+            </span>
+          </h1>
+          <div aria-hidden="true" className="mt-6 border-t border-black" />
+          <div aria-hidden="true" className="mt-1 border-t-4 border-black" />
+        </div>
       )}
     </>
   );
