@@ -1,0 +1,291 @@
+"use client";
+
+import { IconCheck, IconShield, Input } from "@/components/ui";
+
+// Saad vai portal requirement (2026-12-31): the Trust & finance fields were
+// scattered — amounts, completion statuses and pending statuses mixed in one
+// input grid. Presentation only: existing field names, stored values and the
+// save flow are unchanged. Amounts group as Finance total + its breakdown
+// (Oriental travel / Viva Le Concierge Club / Nixdax); status fields group
+// separately and show as gradient badges beside the label instead of status
+// text inside a box. Admin keeps editable inputs (grouped the same way);
+// the customer sees a read-only card presentation, never a disabled form.
+// Layout hints adapted from Hutchinson (grand-total card, breakdown rows,
+// status pill on the right) in Cranfield navy / ivory / champagne-gold.
+
+const BREAKDOWN_FIELDS = [
+  ["OrientalTravel", "Oriental travel"],
+  ["VivaLeConciergeClub", "Viva Le Concierge Club"],
+  ["Nixdax", "Nixdax"],
+] as const;
+
+const STATUS_FIELDS = [
+  ["StampFees", "Stamp fees"],
+  ["CapitalGainTax", "Capital gain tax"],
+  ["AntiMoneyLaundering", "Anti money laundering"],
+  ["Abritration", "Abritration"],
+  ["OffStoreFees", "Off store fees"],
+  ["Cessation", "Cessation"],
+  ["SecurityDeposit", "Security deposit"],
+  ["ReleaseForm", "Release form"],
+  ["ConveyanceFee", "Conveyance fee"],
+  ["AuditingReport", "Auditing report"],
+  ["CBC", "CBC"],
+] as const;
+
+type Values = Record<string, string | boolean>;
+
+function rawValue(values: Values, key: string): string {
+  const v = values[key];
+  return typeof v === "string" ? v.trim() : "";
+}
+
+/** Comma-format a stored amount for display; never invent a currency. */
+function formatAmount(raw: string): string {
+  if (!raw) return "—";
+  const numeric = Number(raw.replace(/[,\s]/g, ""));
+  if (!Number.isFinite(numeric)) return raw;
+  return new Intl.NumberFormat("en-GB", {
+    maximumFractionDigits: 2,
+  }).format(numeric);
+}
+
+type StatusTone = "completed" | "partial" | "advised" | "other";
+
+function parseStatus(raw: string): { label: string; tone: StatusTone } | null {
+  if (!raw) return null;
+  const completed = raw.match(
+    /^(PARTIALLY COMPLETED|COMPLETED)\s*(?:\(\s*(?:Year\s*)?([^)]+?)\s*\))?$/i,
+  );
+  if (completed) {
+    const partial = completed[1].toUpperCase().startsWith("PARTIALLY");
+    const year = completed[2]?.trim();
+    return {
+      label: `${partial ? "Partially Completed" : "Completed"}${year ? ` (${year})` : ""}`,
+      tone: partial ? "partial" : "completed",
+    };
+  }
+  if (/^TO BE ADVISED$/i.test(raw)) {
+    return { label: "To Be Advised", tone: "advised" };
+  }
+  // Any other stored text is shown exactly as held, just as a badge.
+  return { label: raw, tone: "other" };
+}
+
+const BADGE_TONES: Record<StatusTone, string> = {
+  completed:
+    "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-[0_6px_16px_-8px_rgb(16_185_129/0.9)]",
+  partial:
+    "bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-[0_6px_16px_-8px_rgb(245_158_11/0.9)]",
+  advised: "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200",
+  other: "bg-navy-50 text-navy-800 ring-1 ring-inset ring-navy-100",
+};
+
+function StatusPill({ raw }: { raw: string }) {
+  const status = parseStatus(raw);
+  if (!status) return null;
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold whitespace-nowrap ${BADGE_TONES[status.tone]}`}
+    >
+      {status.tone === "completed" && <IconCheck className="h-3.5 w-3.5" />}
+      {status.label}
+    </span>
+  );
+}
+
+function SectionHeading({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden="true"
+        className="h-8 w-1 shrink-0 rounded-full bg-gradient-to-b from-gold-300 to-gold-500"
+      />
+      <div>
+        <h3 className="font-display text-[17px] font-bold tracking-tight text-navy-950">
+          {title}
+        </h3>
+        <p className="text-[13px] text-slate-500">{description}</p>
+      </div>
+    </div>
+  );
+}
+
+export default function TrustFinanceFields({
+  values,
+  isAdmin,
+  onChange,
+}: {
+  values: Values;
+  isAdmin: boolean;
+  onChange: (key: string, value: string) => void;
+}) {
+  const visibleStatusFields = STATUS_FIELDS.filter(
+    ([key]) => isAdmin || rawValue(values, key),
+  );
+
+  if (!isAdmin) {
+    // Customer: read-only card presentation (Hutchinson-style total card,
+    // breakdown rows and status list), no disabled inputs, no empty boxes.
+    return (
+      <div className="space-y-7 px-5 py-6 sm:px-6">
+        <section aria-label="Membership finance">
+          <SectionHeading
+            title="Membership finance"
+            description="Your finance total and how it is made up"
+          />
+          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-navy-900 via-navy-950 to-navy-900 px-6 py-6 shadow-card">
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-gold-300 via-gold-500 to-gold-300"
+              />
+              <p className="text-[11px] font-bold tracking-[0.18em] text-gold-300 uppercase">
+                Finance total
+              </p>
+              <p className="mt-2 font-display text-4xl font-bold tracking-tight text-white tabular-nums">
+                {formatAmount(rawValue(values, "Finance"))}
+              </p>
+              <p className="mt-2 text-[13px] text-navy-100/80">
+                Combined total of the memberships listed beside it.
+              </p>
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
+              {BREAKDOWN_FIELDS.map(([key, label]) => (
+                <div
+                  key={key}
+                  className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 transition-colors last:border-0 hover:bg-gold-100/40"
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="h-8 w-1 shrink-0 rounded-full bg-gradient-to-b from-gold-300 to-gold-500"
+                    />
+                    <span className="truncate text-sm font-semibold text-navy-950">
+                      {label}
+                    </span>
+                  </span>
+                  <span className="text-[15px] font-bold text-navy-950 tabular-nums">
+                    {formatAmount(rawValue(values, key))}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section aria-label="Trust and compliance status">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SectionHeading
+              title="Trust & compliance status"
+              description="Completion status of your trust and compliance items"
+            />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-100 px-3 py-1 text-[12px] font-bold text-gold-700 ring-1 ring-gold-200 ring-inset">
+              <IconShield className="h-3.5 w-3.5" />
+              {visibleStatusFields.length}{" "}
+              {visibleStatusFields.length === 1 ? "item" : "items"}
+            </span>
+          </div>
+          {visibleStatusFields.length > 0 ? (
+            <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
+              {visibleStatusFields.map(([key, label]) => (
+                <div
+                  key={key}
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-100 px-5 py-3.5 transition-colors last:border-0 hover:bg-gold-100/40"
+                >
+                  <span className="text-sm font-semibold text-navy-950">
+                    {label}
+                  </span>
+                  <StatusPill raw={rawValue(values, key)} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-4 rounded-2xl border border-dashed border-gold-300 bg-gold-100/40 px-5 py-6 text-center text-sm text-slate-500">
+              No trust or compliance status has been recorded yet.
+            </p>
+          )}
+        </section>
+      </div>
+    );
+  }
+
+  // Admin: same grouping, but every field stays an editable input and the
+  // stored text is edited exactly as held (badges are a live preview only).
+  return (
+    <div className="space-y-7 px-5 py-6 sm:px-6">
+      <section aria-label="Membership finance">
+        <SectionHeading
+          title="Membership finance"
+          description="Finance total with its Oriental travel, Viva Le Concierge Club and Nixdax breakdown"
+        />
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label
+              htmlFor="f-Finance"
+              className="mb-1.5 block text-[13px] font-semibold text-navy-950"
+            >
+              Finance (total)
+            </label>
+            <Input
+              id="f-Finance"
+              type="number"
+              value={String(values.Finance ?? "")}
+              onChange={(e) => onChange("Finance", e.target.value)}
+            />
+          </div>
+          {BREAKDOWN_FIELDS.map(([key, label]) => (
+            <div key={key}>
+              <label
+                htmlFor={`f-${key}`}
+                className="mb-1.5 block text-[13px] font-semibold text-navy-950"
+              >
+                {label}
+              </label>
+              <Input
+                id={`f-${key}`}
+                type="text"
+                value={String(values[key] ?? "")}
+                onChange={(e) => onChange(key, e.target.value)}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section aria-label="Trust and compliance status">
+        <SectionHeading
+          title="Trust & compliance status"
+          description="Status text is stored exactly as typed; the badge beside each label previews how the customer sees it"
+        />
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {STATUS_FIELDS.map(([key, label]) => (
+            <div key={key}>
+              <div className="mb-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <label
+                  htmlFor={`f-${key}`}
+                  className="text-[13px] font-semibold text-navy-950"
+                >
+                  {label}
+                </label>
+                <StatusPill raw={rawValue(values, key)} />
+              </div>
+              <Input
+                id={`f-${key}`}
+                type="text"
+                value={String(values[key] ?? "")}
+                onChange={(e) => onChange(key, e.target.value)}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

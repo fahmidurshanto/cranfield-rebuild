@@ -4,6 +4,7 @@ import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import AdminPortalMessages from "@/components/portal-messages/AdminPortalMessages";
+import TrustFinanceFields from "@/components/portal/trust-finance-fields";
 import { getUser } from "@/lib/auth";
 import {
   apiFetch,
@@ -359,19 +360,11 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                     </span>
                   }
                 />
-                <div className="grid gap-4 px-5 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
-                  {TRUST_FIELDS.map(([key, label]) => (
-                    <Field key={key} label={label} htmlFor={`f-${key}`}>
-                      <Input
-                        id={`f-${key}`}
-                        type={key === "Finance" ? "number" : "text"}
-                        value={String(form[key] ?? "")}
-                        disabled={!isAdmin}
-                        onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                      />
-                    </Field>
-                  ))}
-                </div>
+                <TrustFinanceFields
+                  values={form}
+                  isAdmin={isAdmin}
+                  onChange={(key, value) => setForm({ ...form, [key]: value })}
+                />
               </Card>
 
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-200 bg-white px-5 py-3.5 shadow-[inset_3px_0_0_var(--color-gold-500)]">
