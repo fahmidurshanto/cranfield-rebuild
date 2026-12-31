@@ -31,6 +31,7 @@ import {
   IconShield,
   IconTrash,
   IconUser,
+  IconUsers,
   Input,
   PageHeader,
   RoleBadges,
@@ -79,24 +80,28 @@ const LISTS = [
     title: "Financial summary",
     kind: "amount",
     description: "Field name and USD amount for each entry",
+    accent: "gold",
   },
   {
     key: "ServiceAnalysisList",
     title: "Service analysis",
     kind: "value",
     description: "Field name and value for each entry",
+    accent: "teal",
   },
   {
     key: "PrimaryEntityList",
     title: "Primary entities",
     kind: "entity",
     description: "Primary entities and whether each is active",
+    accent: "emerald",
   },
   {
     key: "ThirdPartyEntityList",
     title: "3rd-party entities / marketing agents",
     kind: "entity",
     description: "Third-party entities / marketing agents and whether each is active",
+    accent: "violet",
   },
 ] as const;
 
@@ -340,19 +345,29 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
             </section>
 
             <form onSubmit={save} autoComplete="off" className="space-y-6">
-              <Card>
+              <Card className="group/details relative overflow-hidden transition-shadow duration-300 hover:shadow-lift">
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-gold-300 via-gold-500 to-amber-400"
+                />
                 <CardHeader
                   title={isSelf && !isAdmin ? "My details" : "Customer details"}
                   description="Core contact and identity fields"
+                  className="bg-gradient-to-r from-navy-50/70 via-white to-gold-100/30"
                   action={
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-100 text-gold-700">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-gold-400 to-gold-600 text-white shadow-[0_8px_20px_-8px_var(--color-gold-500)] transition-transform duration-300 group-hover/details:scale-105">
                       <IconUser className="h-5 w-5" />
                     </span>
                   }
                 />
-                <div className="grid gap-4 px-5 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
+                <div className="grid gap-3.5 bg-gradient-to-br from-white via-white to-navy-50/50 px-5 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
                   {CORE_FIELDS.map(([key, label, type]) => (
-                    <Field key={key} label={label} htmlFor={`f-${key}`}>
+                    <Field
+                      key={key}
+                      label={label}
+                      htmlFor={`f-${key}`}
+                      className="rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-sm transition-all duration-200 hover:border-gold-300 hover:bg-gold-100/20 [&>label]:text-[11px] [&>label]:font-bold [&>label]:tracking-[0.12em] [&>label]:text-gold-700 [&>label]:uppercase"
+                    >
                       <Input
                         id={`f-${key}`}
                         type={type}
@@ -366,6 +381,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                     label="Password"
                     htmlFor="f-password"
                     hint="Leave blank to keep the current password; type a new one (min 8) to change it."
+                    className="rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-sm transition-all duration-200 hover:border-gold-300 hover:bg-gold-100/20 [&>label]:text-[11px] [&>label]:font-bold [&>label]:tracking-[0.12em] [&>label]:text-gold-700 [&>label]:uppercase"
                   >
                     <Input
                       id="f-password"
@@ -382,7 +398,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                       label="Active — can sign in"
                       checked={Boolean(form.Active)}
                       onChange={(e) => setForm({ ...form, Active: e.target.checked })}
-                      className="self-end pb-1"
+                      className="self-end rounded-2xl border border-emerald-200/80 bg-emerald-50/60 px-3 py-1 shadow-sm transition-all duration-200 hover:border-emerald-300"
                     />
                   )}
                 </div>
@@ -437,6 +453,18 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                   key={`${id}-${list.key}`}
                   title={list.title}
                   kind={list.kind}
+                  accent={list.accent}
+                  icon={
+                    list.key === "ServiceAnalysisList" ? (
+                      <IconFile className="h-5 w-5" />
+                    ) : list.key === "PrimaryEntityList" ? (
+                      <IconShield className="h-5 w-5" />
+                    ) : list.key === "ThirdPartyEntityList" ? (
+                      <IconUsers className="h-5 w-5" />
+                    ) : (
+                      <IconFolder className="h-5 w-5" />
+                    )
+                  }
                   description={
                     isAdmin
                       ? list.description
