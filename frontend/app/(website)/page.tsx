@@ -12,6 +12,7 @@ import {
   SITE,
 } from "@/lib/website-content";
 import { Reveal } from "@/components/website/reveal";
+import { HeroVariants } from "@/components/website/hero-variants";
 
 export const metadata: Metadata = {
   title: { absolute: SITE.name },
@@ -34,8 +35,7 @@ export default function HomePage() {
     <>
       {/* Hero — light vibrant editorial: centred type + image collage */}
       <section className="relative overflow-hidden bg-ivory">
-        <div aria-hidden="true" className="animate-aurora absolute -top-40 left-1/2 h-[560px] w-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(212_179_106/0.35),rgb(34_211_238/0.16),transparent)] blur-3xl" />
-        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_right,rgb(11_26_43/0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgb(11_26_43/0.045)_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_75%_60%_at_50%_0%,black,transparent)]" />
+        <HeroVariants />
         <div className="relative mx-auto max-w-7xl px-6 pt-36 sm:pt-40 lg:px-8">
           <div className="mx-auto max-w-4xl text-center">
             <p className="animate-fade-up inline-flex items-center gap-2.5 rounded-full border border-champagne-400/50 bg-white/70 px-5 py-2 text-[11px] font-bold tracking-[0.28em] text-gold-700 uppercase shadow-sm backdrop-blur sm:text-xs">

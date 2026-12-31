@@ -193,3 +193,37 @@ body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .hero-line > span, .mobile-menu-item, .accordion-panel { animation: none; opacity: 1; transform: none; }
 }
+
+
+/* Hero variants (temporary picker) */
+.hero-waves { animation: hero-wave-drift 16s linear infinite; }
+.hero-wave--a { animation: hero-wave-bob 7s ease-in-out infinite alternate; }
+.hero-wave--b { animation: hero-wave-bob 9s ease-in-out infinite alternate-reverse; }
+.hero-wave--c { animation: hero-wave-bob 11s ease-in-out infinite alternate; }
+@keyframes hero-wave-drift { from { margin-left: 0; } to { margin-left: -50%; } }
+@keyframes hero-wave-bob { from { transform: translateY(-14px); } to { transform: translateY(16px); } }
+.hero-orbit { animation: hero-orbit-spin 46s linear infinite; }
+.hero-orbit--reverse { animation-direction: reverse; animation-duration: 64s; }
+@keyframes hero-orbit-spin { to { transform: rotate(360deg); } }
+.hero-prism {
+  background:
+    radial-gradient(42% 38% at 18% 24%, rgb(212 179 106 / .55), transparent 70%),
+    radial-gradient(38% 42% at 82% 18%, rgb(34 211 238 / .42), transparent 70%),
+    radial-gradient(45% 40% at 72% 82%, rgb(167 139 250 / .34), transparent 70%),
+    radial-gradient(40% 36% at 24% 84%, rgb(244 114 182 / .28), transparent 70%),
+    linear-gradient(120deg, rgb(247 243 234), rgb(238 243 249));
+  background-size: 180% 180%;
+  animation: hero-prism-shift 14s ease-in-out infinite alternate;
+}
+@keyframes hero-prism-shift {
+  from { background-position: 0% 0%, 100% 0%, 90% 100%, 10% 100%, 0% 50%; filter: hue-rotate(0deg); }
+  to { background-position: 60% 40%, 40% 60%, 30% 40%, 70% 30%, 100% 50%; filter: hue-rotate(18deg); }
+}
+.hero-shard { animation: hero-shard-float 7s ease-in-out infinite; }
+@keyframes hero-shard-float {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: -18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-waves, .hero-wave, .hero-orbit, .hero-prism, .hero-shard { animation: none; }
+}
