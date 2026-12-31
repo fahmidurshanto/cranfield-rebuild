@@ -218,7 +218,7 @@ test("upload -> list -> download bytes match -> cross-user denied -> delete", as
   const otherDl = await api(`/storage/getFile/${fileId}`, {}, customerToken);
   assert.equal(otherDl.status, 404);
   const otherDel = await api(`/storage/deleteFile/${fileId}`, { method: "DELETE" }, customerToken);
-  assert.equal(otherDel.status, 404, "customer cannot delete another customer's document");
+  assert.equal(otherDel.status, 403, "customer cannot delete another customer's document");
 
   // Customer uploading for someone else is forbidden.
   const badForm = new FormData();
@@ -240,8 +240,9 @@ test("upload -> list -> download bytes match -> cross-user denied -> delete", as
   const noFile = await api("/storage/uploadFile", { method: "POST", body: emptyForm }, adminToken);
   assert.equal(noFile.status, 400);
 
-  // Old Angular behaviour restored 2026-12-27: a customer uploads and
-  // deletes their OWN document (ownership guard, auth required).
+  // A customer uploads their OWN document (restored 2026-12-27), but
+  // document delete is admin-only (2026-12-31): even the owner gets
+  // 403 and the document stays; only admin can remove it.
   const ownForm = new FormData();
   ownForm.append("file", new Blob(["own doc\n"], { type: "text/plain" }), "own-note.txt");
   const ownUp = await api("/storage/uploadFile", { method: "POST", body: ownForm }, tempToken);
@@ -254,7 +255,11 @@ test("upload -> list -> download bytes match -> cross-user denied -> delete", as
   assert.equal(ownDl.status, 200);
   assert.equal(ownDl.text, "own doc\n");
   const ownDel = await api(`/storage/deleteFile/${ownFileId}`, { method: "DELETE" }, tempToken);
-  assert.equal(ownDel.status, 200, "customer deletes own document");
+  assert.equal(ownDel.status, 403, "customer cannot delete even their own document");
+  const ownStill = await api(`/storage/getFile/${ownFileId}`, {}, tempToken);
+  assert.equal(ownStill.status, 200, "document survives customer delete attempt");
+  const adminOwnDel = await api(`/storage/deleteFile/${ownFileId}`, { method: "DELETE" }, adminToken);
+  assert.equal(adminOwnDel.status, 200, "admin deletes the document");
   const ownGone = await api(`/storage/getFile/${ownFileId}`, {}, tempToken);
   assert.equal(ownGone.status, 404);
 

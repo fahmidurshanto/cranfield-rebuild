@@ -538,16 +538,18 @@ description="No documents on record. Upload one above."
                             {downloadingId !== f.ItemId && <IconDownload className="h-4 w-4 text-logo-blue-600" />}
                             <span className="hidden sm:inline">Download</span>
                           </Button>
-                          <Button
-                            variant="dangerGhost"
-                            size="sm"
-                            disabled={busy}
-                            onClick={() => setPendingDelete(f)}
-                            aria-label={`Delete ${f.FileName}`}
-                          >
-                            <IconTrash className="h-4 w-4" />
-                            <span className="hidden sm:inline">Delete</span>
-                          </Button>
+                          {isAdmin && (
+                            <Button
+                              variant="dangerGhost"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() => setPendingDelete(f)}
+                              aria-label={`Delete ${f.FileName}`}
+                            >
+                              <IconTrash className="h-4 w-4" />
+                              <span className="hidden sm:inline">Delete</span>
+                            </Button>
+                          )}
                         </span>
                       </Td>
                     </Tr>
@@ -558,6 +560,7 @@ description="No documents on record. Upload one above."
         </Card>
       </div>
 
+      {isAdmin && (
       <ConfirmDialog
         open={Boolean(pendingDelete)}
         title="Delete document?"
@@ -567,6 +570,7 @@ description="No documents on record. Upload one above."
         onConfirm={remove}
         onClose={() => !busy && setPendingDelete(null)}
       />
+      )}
     </AppShell>
   );
 }

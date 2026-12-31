@@ -402,9 +402,10 @@ test("feature map decision rules and toggle (unit, in-memory override)", async (
   assert.equal(supplement.allowed, true);
   assert.equal(supplement.source, "map+supplement");
 
-  // Restored customer own-document upload/delete (2026-12-27):
-  // supplement allows customer even against an admin-only map row;
-  // ownership itself is enforced in the storage handler.
+  // Restored customer own-document upload (2026-12-27): supplement
+  // allows customer even against an admin-only map row; ownership
+  // itself is enforced in the storage handler. Delete is admin-only
+  // (2026-12-31): no supplement, fallback denies customer.
   const ownUpload = decideFeatureAccess("storage/uploadfile", ["customer", "appuser"], [
     { APIToAccess: "storage/uploadFile", RoleName: "admin" },
   ]);
@@ -412,10 +413,12 @@ test("feature map decision rules and toggle (unit, in-memory override)", async (
   const ownDelete = decideFeatureAccess("storage/deletefile", ["customer", "appuser"], [
     { APIToAccess: "storage/deleteFile", RoleName: "admin" },
   ]);
-  assert.equal(ownDelete.allowed, true, "customer delete supplement");
+  assert.equal(ownDelete.allowed, false, "customer delete denied, no supplement");
   const deleteFallback = decideFeatureAccess("storage/deletefile", ["customer"], []);
-  assert.equal(deleteFallback.allowed, true, "no deleteFile row: fallback allows customer");
+  assert.equal(deleteFallback.allowed, false, "no deleteFile row: fallback denies customer");
   assert.equal(deleteFallback.source, "fallback");
+  const adminDelete = decideFeatureAccess("storage/deletefile", ["admin"], []);
+  assert.equal(adminDelete.allowed, true, "fallback allows admin delete");
 
   const unknown = decideFeatureAccess("no/such-route", ["admin"], []);
   assert.equal(unknown.allowed, false, "unknown route fails closed");

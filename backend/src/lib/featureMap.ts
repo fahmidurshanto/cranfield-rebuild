@@ -70,7 +70,7 @@ export const FALLBACK_ROLES: Record<string, string[]> = {
   "storage/getfiles": ["admin", "customer", "appuser"],
   "storage/getfilesbyuser": ["admin", "customer", "appuser"],
   "storage/getfile": ["admin", "customer", "appuser"],
-  "storage/deletefile": ["admin", "customer", "appuser"], // own-document delete (2026-12-27)
+  "storage/deletefile": ["admin"], // admin-only delete; customers cannot delete (2026-12-31)
   "storage/viewlimit": ["admin"], // admin sets per-document view limit (2026-12-31)
   "business/sendemail": ["admin", "customer", "appuser", "annonymous"],
   // Portal messages (2026-12-30): admin sends/deletes/reads history,
@@ -91,12 +91,13 @@ export const SUPPLEMENT_ROLES: Record<string, string[]> = {
   "user/getbyid": ["customer", "appuser"], // customer reads own record (Phase 2)
   "user/update": ["customer", "appuser"], // customer edits own profile (Phase 2)
   "business/sendemail": ["customer", "appuser", "annonymous"], // contact form (3B/3C)
-  // Old Angular customer upload/delete restored 2026-12-27: seeded map
-  // has storage/uploadFile->appuser and no deleteFile row; supplements
-  // keep the approved own-document behaviour even if production rows
-  // differ. Ownership (own id only) is enforced in routes/storage.ts.
+  // Old Angular customer upload restored 2026-12-27: seeded map has
+  // storage/uploadFile->appuser; the supplement keeps the approved
+  // own-document upload even if production rows differ. Ownership
+  // (own id only) is enforced in routes/storage.ts. Delete has NO
+  // supplement: it is admin-only (2026-12-31), so a customer is
+  // denied here and again by the handler guard.
   "storage/uploadfile": ["customer", "appuser"],
-  "storage/deletefile": ["customer", "appuser"],
 };
 
 const norm = (value: string) => value.trim().replace(/^\/+/, "").toLowerCase();

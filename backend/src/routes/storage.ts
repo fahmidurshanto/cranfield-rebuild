@@ -23,15 +23,13 @@ storageRouter.use(requireUserAuth);
 
 const isAdmin = (req: Request) => (req.auth?.Roles || []).includes("admin");
 
-// Business logic (restored 2026-12-27, superseding the 2026-12-25
-// admin-only revert): the old Angular portal showed upload + delete on
-// the customer's own Documents page with no role check, so customers
-// upload/delete their OWN documents again — but with guards the old
-// system lacked: auth required (router-level requireUserAuth), a
-// customer may only upload for themselves (403 otherwise, temp file
-// cleaned up), and delete only passes canAccess (own id in
-// IdsAllowedToRead, or admin); another customer's document is 404,
-// never the old commented-out-guard open endpoint.
+// Business logic: customers upload their OWN documents (restored
+// 2026-12-27 from the old Angular portal) with guards the old system
+// lacked: auth required (router-level requireUserAuth) and a customer
+// may only upload for themselves (403 otherwise, temp file cleaned
+// up). Document DELETE is admin-only (2026-12-31): a customer must
+// never delete a document, not even their own — the handler returns
+// 403 for any non-admin before touching the record or the file.
 
 // Upload root: SRORAGE_LOCATION (old spelling) or UPLOAD_DIR, else
 // backend/uploads (git-ignored). Local dev therefore never writes elsewhere.
@@ -348,6 +346,8 @@ storageRouter.patch("/:fileId/view-limit", featureMap("storage/viewlimit"), asyn
 });
 
 async function deleteFile(req: Request, res: Response) {
+  // Admin-only (2026-12-31): customers have no document delete access.
+  if (!isAdmin(req)) return res.status(403).json({ message: "Forbidden" });
   const file: any = await FileInfo.findOne({ _id: String(req.params.fileId) }).lean();
   if (!file || !canAccess(req, file)) {
     return res.status(404).json({ message: "File not found" });
@@ -370,7 +370,7 @@ async function deleteFile(req: Request, res: Response) {
   });
 }
 
-// Old GET delete path kept + REST DELETE alias. Auth + canAccess inside
-// deleteFile: admin any document, customer only their own (else 404).
+// Old GET delete path kept + REST DELETE alias. Admin-only inside
+// deleteFile: any non-admin (customer included) gets 403.
 storageRouter.get("/deleteFile/:fileId", featureMap("storage/deletefile"), deleteFile);
 storageRouter.delete("/deleteFile/:fileId", featureMap("storage/deletefile"), deleteFile);
