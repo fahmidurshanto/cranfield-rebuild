@@ -87,10 +87,10 @@ export function PageHero({
         <div className="mt-10 grid items-end gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
           <div>
             <Eyebrow>{kicker}</Eyebrow>
-            <h1 className="mt-4 font-display text-4xl leading-[1.08] font-bold text-ink sm:text-5xl lg:text-6xl">
+            <h1 className="mt-4 font-display text-4xl leading-[1.1] font-bold text-balance text-ink sm:text-5xl lg:text-[3.4rem]">
               {title}
             </h1>
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-600">
+            <p className="mt-6 max-w-xl text-[17px] leading-[1.8] text-slate-600">
               {lead}
             </p>
             <span
@@ -144,7 +144,7 @@ export function Sections({ sections }: { sections: WebsiteSection[] }) {
                 {String(i + 1).padStart(2, "0")}
               </span>
               {section.heading && (
-                <h2 className="font-display text-2xl leading-snug font-bold text-ink sm:text-3xl">
+                <h2 className="font-display text-2xl leading-snug font-bold text-balance text-ink sm:text-[1.7rem]">
                   {section.heading}
                 </h2>
               )}
@@ -154,7 +154,7 @@ export function Sections({ sections }: { sections: WebsiteSection[] }) {
                 <p
                   key={j}
                   className={cn(
-                    "leading-[1.85] text-slate-600",
+                    "leading-[1.8] text-slate-600",
                     section.heading || j > 0 ? "mt-4" : "mt-2",
                   )}
                 >
@@ -216,10 +216,10 @@ export function PageCard({
         />
       </span>
       <span>
-        <span className="font-display text-2xl leading-snug font-bold text-ink transition-colors group-hover:text-ivory">
+        <span className="font-display text-[1.35rem] leading-snug font-bold text-ink transition-colors group-hover:text-ivory">
           {page.navLabel}
         </span>
-        <span className="mt-1.5 line-clamp-2 leading-relaxed text-slate-600 transition-colors group-hover:text-ivory/75">
+        <span className="mt-1.5 line-clamp-2 text-[15px] leading-relaxed text-slate-600 transition-colors group-hover:text-ivory/75">
           {page.lead}
         </span>
       </span>
@@ -260,10 +260,10 @@ export function CtaBand() {
       />
       <Container className="relative flex flex-col items-start gap-8 py-16 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl">
-          <h2 className="font-display text-3xl leading-tight font-bold text-ivory sm:text-4xl">
+          <h2 className="font-display text-3xl leading-tight font-bold text-balance text-ivory sm:text-[2.1rem]">
             We look forward to hearing from you!
           </h2>
-          <p className="mt-3 text-lg leading-relaxed text-ivory/75">
+          <p className="mt-3 text-[17px] leading-[1.8] text-ivory/75">
             Every solution we provide is tailored to your unique needs. Let us
             help turn your vision into reality.
           </p>
@@ -361,7 +361,7 @@ export function DetailPage({
         <section className="bg-ivory-deep/40">
           <Container className="py-16 lg:py-20">
             <Eyebrow>{group.title}</Eyebrow>
-            <h2 className="mt-3 font-display text-3xl font-bold text-ink sm:text-4xl">
+            <h2 className="mt-3 font-display text-3xl font-bold text-balance text-ink sm:text-[2.1rem]">
               Explore more
             </h2>
             <div className="mt-8">
@@ -392,7 +392,7 @@ export function GroupIndexPage({ group }: { group: WebsiteGroup }) {
       <section className="bg-ivory">
         <Container className="pb-20">
           {group.intro[1] && (
-            <p className="mb-6 max-w-3xl text-lg leading-relaxed text-slate-600">
+            <p className="mb-6 max-w-3xl text-[17px] leading-[1.8] text-slate-600">
               {group.intro[1]}
             </p>
           )}

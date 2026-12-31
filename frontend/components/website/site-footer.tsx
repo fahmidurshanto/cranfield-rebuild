@@ -7,7 +7,7 @@ export function SiteFooter() {
     <footer className="relative overflow-hidden bg-ink text-navy-100 xl:pb-24">
       <div aria-hidden="true" className="h-px bg-gradient-to-r from-transparent via-champagne-400 to-transparent" />
       <div aria-hidden="true" className="animate-aurora pointer-events-none absolute -top-32 right-[-6%] h-[360px] w-[360px] rounded-full bg-[radial-gradient(circle,rgb(212_179_106/0.22),transparent_65%)] blur-2xl" />
-      <div className="relative mx-auto px-4 pt-20 sm:px-6 lg:px-8 max-w-7xl"><p aria-hidden="true" className="font-display text-4xl sm:text-6xl text-white/10 leading-none">Cranfield Commonwealth<br/>Trust Limited</p></div>
+      <div className="relative mx-auto px-4 pt-20 sm:px-6 lg:px-8 max-w-7xl"><p aria-hidden="true" className="font-display text-4xl sm:text-5xl text-white/10 leading-[1.05]">Cranfield Commonwealth<br/>Trust Limited</p></div>
       <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
         <div>
           <span className="inline-block rounded-lg bg-white px-3 py-2">
@@ -83,7 +83,7 @@ export function SiteFooter() {
           <p className="mt-1.5">
             <a
               href={`mailto:${SITE.email}`}
-              className="break-all text-navy-100 underline decoration-gold-500/60 underline-offset-4 hover:text-gold-300"
+              className="break-words text-navy-100 underline decoration-gold-500/60 underline-offset-4 hover:text-gold-300"
             >
               {SITE.email}
             </a>

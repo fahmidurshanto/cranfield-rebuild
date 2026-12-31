@@ -23,11 +23,11 @@ export default function OverviewPage() {
       <section className="bg-ivory">
         <Container className="grid gap-12 py-16 lg:grid-cols-[1fr_420px] lg:py-20">
           <article className="max-w-3xl text-[17px]">
-            <h2 className="font-display text-2xl leading-snug font-bold text-ink sm:text-[28px]">
+            <h2 className="font-display text-[1.55rem] leading-[1.45] font-bold text-ink">
               {OVERVIEW.intro}
             </h2>
             {OVERVIEW.paragraphs.map((paragraph) => (
-              <p key={paragraph} className="mt-5 leading-[1.85] text-slate-700">
+              <p key={paragraph} className="mt-5 leading-[1.8] text-slate-700">
                 {paragraph}
               </p>
             ))}
@@ -58,14 +58,14 @@ export default function OverviewPage() {
       <section className="bg-ivory-deep/40">
         <Container className="py-16 lg:py-20">
           <Eyebrow>What we do</Eyebrow>
-          <h2 className="mt-3 max-w-3xl font-display text-3xl leading-tight font-bold text-ink sm:text-4xl">
+          <h2 className="mt-3 max-w-3xl font-display text-3xl leading-tight font-bold text-balance text-ink sm:text-[2.1rem]">
             Industry-leading experience, end to end
           </h2>
           <ul className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {OVERVIEW.capabilities.map((capability) => (
               <li
                 key={capability}
-                className="flex gap-3 border-b border-champagne-400/40 px-1 py-5 leading-relaxed text-slate-700"
+                className="flex gap-3 border-b border-champagne-400/40 px-1 py-5 text-[15px] leading-[1.75] text-slate-700"
               >
                 <span
                   aria-hidden="true"
@@ -89,7 +89,7 @@ export default function OverviewPage() {
             <p className="text-xs font-bold tracking-[0.24em] text-champagne-500 uppercase">
               {OVERVIEW.teamKicker}
             </p>
-            <h2 className="mt-3 font-display text-3xl font-bold text-ink sm:text-4xl">
+            <h2 className="mt-3 font-display text-3xl font-bold text-balance text-ink sm:text-[2.1rem]">
               {OVERVIEW.teamHeading}
             </h2>
           </div>

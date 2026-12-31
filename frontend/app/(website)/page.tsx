@@ -46,7 +46,7 @@ export default function HomePage() {
               <span className="hero-line"><span>Cranfield Commonwealth</span></span>
               <span className="hero-line"><span style={{animationDelay:"140ms"}} className="animate-gradient-x bg-gradient-to-r from-champagne-500 via-gold-600 to-cyan-700 bg-[length:200%_auto] bg-clip-text text-transparent italic">Trust Limited</span></span>
             </h1>
-            <p className="animate-fade-up mx-auto mt-7 max-w-2xl text-lg leading-relaxed text-slate-600" style={{animationDelay:"220ms"}}>{HOME.aboutLead}</p>
+            <p className="animate-fade-up mx-auto mt-7 max-w-2xl text-[17px] leading-[1.8] text-slate-600" style={{animationDelay:"220ms"}}>{HOME.aboutLead}</p>
             <div className="animate-fade-up mt-10 flex flex-wrap justify-center gap-3" style={{animationDelay:"320ms"}}>
               <Link href="/overview" className="btn-gold rounded-full px-9 py-4 font-bold text-navy-950">Discover CCTL</Link>
               <Link href="/contact" className="rounded-full border border-navy-200 bg-white/80 px-9 py-4 font-bold text-navy-950 backdrop-blur transition-all hover:-translate-y-0.5 hover:border-champagne-400 hover:shadow-lift">Contact Us</Link>
@@ -96,16 +96,16 @@ export default function HomePage() {
         <Container className="relative grid gap-14 py-20 lg:grid-cols-12 lg:py-28">
           <Reveal className="lg:col-span-6">
             <Eyebrow>{HOME.aboutHeading}</Eyebrow>
-            <h2 className="mt-5 font-display text-4xl leading-[1.12] font-medium text-navy-950 sm:text-5xl">
+            <h2 className="mt-5 font-display text-4xl leading-[1.12] font-medium text-navy-950 sm:text-[2.75rem]">
               Every solution we provide is tailored to your{" "}
               <em className="bg-gradient-to-r from-champagne-500 to-cyan-700 bg-clip-text text-transparent">unique needs.</em>
             </h2>
             <div aria-hidden="true" className="mt-8 h-px w-24 bg-gradient-to-r from-champagne-400 to-transparent" />
-            <p className="mt-8 text-lg leading-[1.85] text-slate-700">{HOME.aboutLead}</p>
+            <p className="mt-8 text-lg leading-[1.8] text-slate-700">{HOME.aboutLead}</p>
             {HOME.aboutParagraphs
               .filter((p) => p !== "Every solution we provide is tailored to your unique needs.")
               .map((paragraph) => (
-                <p key={paragraph} className="mt-5 text-[17px] leading-[1.85] text-slate-600">{paragraph}</p>
+                <p key={paragraph} className="mt-5 text-[17px] leading-[1.8] text-slate-600">{paragraph}</p>
               ))}
             <Link href="/overview" className="btn-gold mt-10 inline-block rounded-full px-8 py-4 font-bold text-navy-950">
               Our Overview
@@ -146,9 +146,9 @@ export default function HomePage() {
         <Container className="relative py-20 lg:py-28">
           <Reveal className="max-w-3xl">
             <Eyebrow>Regions</Eyebrow>
-            <h2 className="mt-5 font-display text-4xl font-medium text-navy-950 sm:text-5xl">Where we work</h2>
-            <p className="mt-6 text-[17px] leading-[1.85] text-slate-600">{HOME.regionsIntro}</p>
-            <p className="mt-3 text-[17px] leading-[1.85] text-slate-600">{OVERVIEW.lead}</p>
+            <h2 className="mt-5 font-display text-4xl leading-[1.12] font-medium text-navy-950 sm:text-[2.75rem]">Where we work</h2>
+            <p className="mt-6 text-[17px] leading-[1.8] text-slate-600">{HOME.regionsIntro}</p>
+            <p className="mt-3 text-[17px] leading-[1.8] text-slate-600">{OVERVIEW.lead}</p>
           </Reveal>
           <div className="mt-14 grid gap-6 md:grid-cols-3">
             {HOME.regions.map((region, i) => (
@@ -176,8 +176,8 @@ export default function HomePage() {
           <Reveal className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-3xl">
               <Eyebrow>{sharedGroup.title}</Eyebrow>
-              <h2 className="mt-5 font-display text-4xl font-medium text-navy-950 sm:text-5xl">{sharedGroup.title}</h2>
-              <p className="mt-6 text-[17px] leading-[1.85] text-slate-600">{sharedGroup.intro[0]}</p>
+              <h2 className="mt-5 font-display text-4xl leading-[1.12] font-medium text-navy-950 sm:text-[2.75rem]">{sharedGroup.title}</h2>
+              <p className="mt-6 text-[17px] leading-[1.8] text-slate-600">{sharedGroup.intro[0]}</p>
             </div>
             <Link href={sharedGroup.href} className="rounded-full border border-navy-200 px-6 py-3 font-bold text-navy-900 transition-all hover:-translate-y-0.5 hover:border-champagne-400 hover:bg-ivory">View all</Link>
           </Reveal>
@@ -205,8 +205,8 @@ export default function HomePage() {
           <Reveal className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-3xl">
               <Eyebrow>{servicesGroup.title}</Eyebrow>
-              <h2 className="mt-5 font-display text-4xl font-medium text-navy-950 sm:text-5xl">{servicesGroup.title}</h2>
-              <p className="mt-6 text-[17px] leading-[1.85] text-slate-600">{servicesGroup.intro[0]}</p>
+              <h2 className="mt-5 font-display text-4xl leading-[1.12] font-medium text-navy-950 sm:text-[2.75rem]">{servicesGroup.title}</h2>
+              <p className="mt-6 text-[17px] leading-[1.8] text-slate-600">{servicesGroup.intro[0]}</p>
             </div>
             <Link href={servicesGroup.href} className="rounded-full border border-navy-200 bg-white/70 px-6 py-3 font-bold text-navy-900 transition-all hover:-translate-y-0.5 hover:border-champagne-400">View all</Link>
           </Reveal>
@@ -250,8 +250,8 @@ export default function HomePage() {
           <Reveal className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-3xl">
               <Eyebrow>{financeGroup.title}</Eyebrow>
-              <h2 className="mt-5 font-display text-4xl font-medium text-white sm:text-5xl">{financeGroup.title}</h2>
-              <p className="mt-6 text-[17px] leading-[1.85] text-white/65">{financeGroup.intro[0]}</p>
+              <h2 className="mt-5 font-display text-4xl leading-[1.12] font-medium text-white sm:text-[2.75rem]">{financeGroup.title}</h2>
+              <p className="mt-6 text-[17px] leading-[1.8] text-white/65">{financeGroup.intro[0]}</p>
             </div>
             <Link href={financeGroup.href} className="btn-ghost-light rounded-full border border-white/30 px-6 py-3 font-bold text-white">View all</Link>
           </Reveal>
@@ -278,8 +278,8 @@ export default function HomePage() {
         <Container className="relative grid gap-14 py-20 lg:grid-cols-12 lg:py-28">
           <Reveal className="lg:col-span-5">
             <Eyebrow>Overview</Eyebrow>
-            <h2 className="mt-5 font-display text-4xl leading-[1.15] font-medium text-navy-950 sm:text-[2.6rem]">{OVERVIEW.intro}</h2>
-            <div className="card-shine relative mt-10 hidden aspect-[4/3] overflow-hidden rounded-[2rem] shadow-lift lg:block">
+            <h2 className="mt-5 font-display text-[1.65rem] leading-[1.45] font-medium text-navy-950 sm:text-[1.9rem]">{OVERVIEW.intro}</h2>
+            <div className="card-shine relative mt-10 hidden aspect-[16/10] overflow-hidden rounded-[2rem] shadow-lift lg:block">
               <Image src="/website/opera.jpg" alt="Sydney harbour, a Cranfield Commonwealth Trust destination" fill sizes="40vw" className="object-cover transition-transform duration-[1400ms] hover:scale-105" />
             </div>
           </Reveal>
@@ -289,13 +289,13 @@ export default function HomePage() {
                 <Reveal key={capability} delay={i * 90}>
                   <li className="flex gap-5 border-b border-navy-950/10 py-7">
                     <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-champagne-300 to-champagne-500 font-bold text-navy-950 shadow-card">✓</span>
-                    <span className="text-[17px] leading-[1.8] text-slate-700">{capability}</span>
+                    <span className="text-[15.5px] leading-[1.75] text-slate-700">{capability}</span>
                   </li>
                 </Reveal>
               ))}
             </ul>
             <Reveal delay={200}>
-              <p className="animate-gradient-x mt-10 rounded-[1.6rem] bg-gradient-to-r from-champagne-300 via-gold-400 to-champagne-400 bg-[length:200%_auto] px-8 py-7 font-display text-xl leading-snug font-medium text-navy-950 shadow-lift sm:text-2xl">
+              <p className="animate-gradient-x mt-10 rounded-[1.6rem] bg-gradient-to-r from-champagne-300 via-gold-400 to-champagne-400 bg-[length:200%_auto] px-7 py-6 font-display text-lg leading-relaxed font-medium text-navy-950 shadow-lift sm:text-xl">
                 {OVERVIEW.closing}
               </p>
             </Reveal>

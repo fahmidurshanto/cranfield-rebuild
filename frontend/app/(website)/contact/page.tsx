@@ -40,7 +40,7 @@ export default function ContactPage() {
                 <h2 className="text-xs font-bold tracking-[0.2em] text-champagne-500 uppercase">
                   {card.heading}
                 </h2>
-                <p className="mt-2.5 text-base leading-relaxed font-semibold break-all text-ink">
+                <p className="mt-2.5 text-base leading-relaxed font-semibold break-words text-ink">
                   {card.href ? (
                     <a
                       href={card.href}
