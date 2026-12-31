@@ -46,5 +46,9 @@ export function CountUp({ value }: { value: string }) {
     };
   }, [value]);
 
-  return <span ref={ref}>{display}</span>;
+  return (
+    <span ref={ref} aria-label={value}>
+      <span aria-hidden="true">{display}</span>
+    </span>
+  );
 }

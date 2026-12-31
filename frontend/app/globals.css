@@ -160,3 +160,25 @@ body {
 .btn-ghost-light:hover { transform:translateY(-2px); border-color:var(--color-champagne-300); background:rgb(255 255 255/.12); }
 .hero-line { display:block; overflow:hidden; }
 .hero-line > span { display:block; animation:line-reveal 1s cubic-bezier(.22,1,.36,1) both; }
+
+/* Phase 4 — animation & responsive polish */
+html { scroll-padding-top: 88px; }
+body { overflow-x: clip; }
+.mobile-menu-item { animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.accordion-panel { animation: accordion-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: top; }
+@keyframes accordion-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (hover: none) {
+  .card-shine::after { display: none; }
+  .btn-gold:hover, .btn-vibrant:hover, .btn-ghost-light:hover { transform: none; }
+}
+@media (max-width: 640px) {
+  .reveal { transform: translateY(18px); transition-duration: 0.6s, 0.6s; }
+  .animate-aurora { animation-duration: 20s; }
+  .animate-kenburns { animation-duration: 28s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-line > span, .mobile-menu-item, .accordion-panel { animation: none; opacity: 1; transform: none; }
+}

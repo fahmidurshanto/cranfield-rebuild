@@ -57,7 +57,7 @@ export function SiteHeader() {
     );
 
   return (
-    <header className={cn("fixed inset-x-0 top-0 z-50 transition-all duration-500", solid ? "border-b border-ivory-deep bg-ivory/90 shadow-[0_8px_32px_-16px_rgb(11_26_43/0.35)] backdrop-blur-xl" : "border-b border-white/10 bg-gradient-to-b from-navy-950/60 to-transparent")}>
+    <header className={cn("fixed inset-x-0 top-0 z-50 transition-all duration-500", solid ? cn("border-b border-ivory-deep bg-ivory/90 backdrop-blur-xl", scrolled ? "shadow-[0_12px_40px_-16px_rgb(11_26_43/0.45)]" : "shadow-[0_4px_20px_-12px_rgb(11_26_43/0.25)]") : "border-b border-white/10 bg-gradient-to-b from-navy-950/60 to-transparent")}>
       <div className="mx-auto flex h-[72px] max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
@@ -103,7 +103,7 @@ export function SiteHeader() {
                 </button>
                 {open && (
                   <div className="absolute top-full left-0 min-w-72 pt-2">
-                    <ul className="animate-scale-in overflow-hidden rounded-2xl border border-navy-100 bg-white/95 py-2 shadow-lift backdrop-blur">
+                    <ul className="animate-scale-in origin-top overflow-hidden rounded-2xl border border-navy-100 bg-white/95 py-2 shadow-lift backdrop-blur">
                       <li>
                         <Link
                           href={group.href}
@@ -161,7 +161,7 @@ export function SiteHeader() {
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
-              className="h-6 w-6"
+              className={cn("h-6 w-6 transition-transform duration-300", mobileOpen && "rotate-90")}
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
@@ -182,20 +182,21 @@ export function SiteHeader() {
           <nav aria-label="Mobile" className="animate-fade-in px-4 pt-2 pb-10 sm:px-6">
             <Link
               href="/"
-              className="block border-b border-ivory-deep py-3.5 text-lg font-bold text-navy-950"
+              className="mobile-menu-item block border-b border-ivory-deep py-3.5 text-lg font-bold text-navy-950"
             >
               Home
             </Link>
             <Link
               href="/overview"
-              className="block border-b border-ivory-deep py-3.5 text-lg font-bold text-navy-950"
+              style={{ animationDelay: "60ms" }}
+              className="mobile-menu-item block border-b border-ivory-deep py-3.5 text-lg font-bold text-navy-950"
             >
               Overview
             </Link>
-            {GROUPS.map((group) => {
+            {GROUPS.map((group, groupIndex) => {
               const open = mobileGroup === group.key;
               return (
-                <div key={group.key} className="border-b border-ivory-deep">
+                <div key={group.key} style={{ animationDelay: `${120 + groupIndex * 60}ms` }} className="mobile-menu-item border-b border-ivory-deep">
                   <button
                     type="button"
                     aria-expanded={open}
@@ -206,7 +207,7 @@ export function SiteHeader() {
                     <Chevron open={open} />
                   </button>
                   {open && (
-                    <ul className="pb-3 pl-3">
+                    <ul className="accordion-panel pb-3 pl-3">
                       <li>
                         <Link
                           href={group.href}
@@ -232,13 +233,15 @@ export function SiteHeader() {
             })}
             <Link
               href="/contact"
-              className="block border-b border-ivory-deep py-3.5 text-lg font-bold text-navy-950"
+              style={{ animationDelay: `${120 + GROUPS.length * 60}ms` }}
+              className="mobile-menu-item block border-b border-ivory-deep py-3.5 text-lg font-bold text-navy-950"
             >
               Contact
             </Link>
             <Link
               href="/login"
-              className="mt-6 block rounded-full bg-navy-900 px-5 py-3.5 text-center text-base font-bold text-white"
+              style={{ animationDelay: `${180 + GROUPS.length * 60}ms` }}
+              className="mobile-menu-item mt-6 block rounded-full bg-navy-900 px-5 py-3.5 text-center text-base font-bold text-white"
             >
               Customer Login
             </Link>
