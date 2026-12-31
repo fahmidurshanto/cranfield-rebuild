@@ -33,7 +33,12 @@ const STATUS_FIELDS = [
   ["CBC", "CBC"],
 ] as const;
 
-type Values = Record<string, string | boolean>;
+type Values = Record<string, string | number | boolean>;
+
+export type FinancialSummaryRow = {
+  FieldName?: string | null;
+  FieldAmount?: string | number | null;
+};
 
 function rawValue(values: Values, key: string): string {
   const v = values[key];
@@ -41,6 +46,54 @@ function rawValue(values: Values, key: string): string {
   // as strings — accept both or the total renders as a dash.
   if (typeof v === "number" && Number.isFinite(v)) return String(v);
   return typeof v === "string" ? v.trim() : "";
+}
+
+// Many records hold the membership amounts only in FinancialSummaryList
+// (Oriental / Viva / Nixdorf rows + Accumulated Total) while the trust
+// fields are empty — the card then showed dashes. Customer display falls
+// back to those rows; stored data and the admin edit inputs are unchanged.
+function summaryAmount(
+  rows: FinancialSummaryRow[] | undefined,
+  match: (name: string) => boolean,
+): string {
+  for (const row of rows ?? []) {
+    const name = String(row.FieldName ?? "").toLowerCase();
+    if (!match(name)) continue;
+    const amount = row.FieldAmount;
+    if (typeof amount === "number" && Number.isFinite(amount)) return String(amount);
+    if (typeof amount === "string" && amount.trim()) return amount.trim();
+  }
+  return "";
+}
+
+function membershipAmounts(
+  values: Values,
+  rows: FinancialSummaryRow[] | undefined,
+): Record<string, string> {
+  const breakdown: Record<string, string> = {
+    OrientalTravel:
+      rawValue(values, "OrientalTravel") ||
+      summaryAmount(rows, (n) => n.includes("oriental")),
+    VivaLeConciergeClub:
+      rawValue(values, "VivaLeConciergeClub") ||
+      summaryAmount(rows, (n) => n.includes("viva")),
+    Nixdax:
+      rawValue(values, "Nixdax") ||
+      summaryAmount(rows, (n) => n.includes("nix")),
+  };
+  let total =
+    rawValue(values, "Finance") ||
+    summaryAmount(
+      rows,
+      (n) => n.includes("total") || n.includes("disbursement") || n.includes("finance"),
+    );
+  if (!total) {
+    const parts = Object.values(breakdown)
+      .map((v) => Number(v.replace(/[,\s]/g, "")))
+      .filter((n) => Number.isFinite(n) && n !== 0);
+    if (parts.length) total = String(parts.reduce((a, b) => a + b, 0));
+  }
+  return { Finance: total, ...breakdown };
 }
 
 /** Comma-format a stored amount for display; never invent a currency. */
@@ -124,11 +177,14 @@ export default function TrustFinanceFields({
   values,
   isAdmin,
   onChange,
+  financialSummary,
 }: {
   values: Values;
   isAdmin: boolean;
   onChange: (key: string, value: string) => void;
+  financialSummary?: FinancialSummaryRow[];
 }) {
+  const amounts = membershipAmounts(values, financialSummary);
   const visibleStatusFields = STATUS_FIELDS.filter(
     ([key]) => isAdmin || rawValue(values, key),
   );
@@ -153,7 +209,7 @@ export default function TrustFinanceFields({
                 Finance total
               </p>
               <p className="mt-3 bg-gradient-to-r from-gold-200 via-gold-300 to-gold-500 bg-clip-text font-display text-5xl font-extrabold tracking-tight text-transparent tabular-nums drop-shadow-[0_2px_18px_rgb(212_175_55/0.35)] sm:text-6xl">
-                {formatAmount(rawValue(values, "Finance"))}
+                {formatAmount(amounts.Finance)}
               </p>
               <p className="mt-2 text-[13px] text-navy-100/80">
                 Combined total of the memberships listed beside it.
@@ -175,7 +231,7 @@ export default function TrustFinanceFields({
                     </span>
                   </span>
                   <span className="text-[15px] font-bold text-navy-950 tabular-nums">
-                    {formatAmount(rawValue(values, key))}
+                    {formatAmount(amounts[key] ?? "")}
                   </span>
                 </div>
               ))}

@@ -122,7 +122,6 @@ function financialSummaryDuplicatesMembership(user: UserRecord | null): boolean 
     amountOf(user.VivaLeConciergeClub),
     amountOf(user.Nixdax),
   ].filter((n): n is number => n !== null);
-  if (membershipAmounts.length === 0) return false;
   return rows.every((row) => {
     const name = String(row.FieldName ?? "").toLowerCase();
     const knownName =
@@ -133,7 +132,13 @@ function financialSummaryDuplicatesMembership(user: UserRecord | null): boolean 
       name.includes("disbursement") ||
       name.includes("finance");
     const amount = amountOf(row.FieldAmount);
-    return knownName && amount !== null && membershipAmounts.includes(amount);
+    // Card falls back to these rows when trust fields are empty, so known
+    // membership rows are duplicates either way; extra rows stay visible.
+    return (
+      knownName &&
+      amount !== null &&
+      (membershipAmounts.length === 0 || membershipAmounts.includes(amount))
+    );
   });
 }
 
@@ -399,6 +404,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                 />
                 <TrustFinanceFields
                   values={form}
+                  financialSummary={user?.FinancialSummaryList}
                   isAdmin={isAdmin}
                   onChange={(key, value) => setForm({ ...form, [key]: value })}
                 />
