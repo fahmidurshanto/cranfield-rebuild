@@ -42,10 +42,36 @@ export default function HomePage() {
               <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-gradient-to-r from-champagne-400 to-cyan-500" />
               {HOME.heroKicker}
             </p>
-            <h1 className="mt-8 font-display text-5xl leading-[1.02] font-medium text-navy-950 sm:text-7xl xl:text-[5.4rem]">
-              <span className="hero-line"><span>Cranfield Commonwealth</span></span>
-              <span className="hero-line"><span style={{animationDelay:"140ms"}} className="animate-gradient-x bg-gradient-to-r from-champagne-500 via-gold-600 to-cyan-700 bg-[length:200%_auto] bg-clip-text text-transparent italic">Trust Limited</span></span>
+            <h1 className="relative isolate mt-9 font-display text-navy-950">
+              <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-64 w-[min(42rem,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(212_179_106/0.28),rgb(34_211_238/0.10),transparent)] blur-3xl" />
+              <span className="hero-line pb-1">
+                <span className="bg-gradient-to-b from-navy-700 via-navy-950 to-navy-800 bg-clip-text text-[3.65rem] leading-[0.95] font-semibold tracking-[-0.035em] text-transparent [filter:drop-shadow(0_12px_26px_rgb(8_22_39/0.14))] sm:text-[5.5rem] xl:text-[6.75rem]">
+                  Cranfield
+                </span>
+              </span>
+              <span className="hero-line hero-line--commonwealth mt-4 sm:mt-5">
+                <span style={{ animationDelay: "130ms" }}>
+                  <span aria-hidden="true" className="hero-rule hero-rule--left" />
+                  <span className="pl-[0.38em] font-sans text-[1.02rem] font-extrabold tracking-[0.38em] text-navy-700 uppercase sm:text-2xl xl:text-[1.65rem]">
+                    Commonwealth
+                  </span>
+                  <span aria-hidden="true" className="hero-rule hero-rule--right" />
+                </span>
+              </span>
+              <span className="hero-line mt-3 pb-2 sm:mt-4">
+                <span
+                  style={{ animationDelay: "260ms" }}
+                  className="animate-gradient-x bg-gradient-to-r from-gold-700 via-champagne-400 to-gold-600 bg-[length:200%_auto] bg-clip-text pr-2 text-[3rem] leading-[1.05] font-medium text-transparent italic [filter:drop-shadow(0_10px_22px_rgb(169_127_44/0.20))] sm:text-6xl xl:text-[5rem]"
+                >
+                  Trust Limited
+                </span>
+              </span>
             </h1>
+            <div aria-hidden="true" className="animate-fade-up mx-auto mt-6 flex items-center justify-center gap-3" style={{ animationDelay: "380ms" }}>
+              <span className="h-px w-16 bg-gradient-to-r from-transparent to-champagne-500 sm:w-24" />
+              <span className="h-2 w-2 rotate-45 bg-gradient-to-br from-champagne-400 to-gold-600 shadow-[0_0_14px_rgb(212_179_106/0.75)]" />
+              <span className="h-px w-16 bg-gradient-to-l from-transparent to-champagne-500 sm:w-24" />
+            </div>
             <p className="animate-fade-up mx-auto mt-7 max-w-2xl text-[17px] leading-[1.8] text-slate-600" style={{animationDelay:"220ms"}}>{HOME.aboutLead}</p>
             <div className="animate-fade-up mt-10 flex flex-wrap justify-center gap-3" style={{animationDelay:"320ms"}}>
               <Link href="/overview" className="btn-gold rounded-full px-9 py-4 font-bold text-navy-950">Discover CCTL</Link>

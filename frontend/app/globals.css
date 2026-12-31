@@ -163,6 +163,14 @@ body {
 .btn-ghost-light:hover { transform:translateY(-2px); border-color:var(--color-champagne-300); background:rgb(255 255 255/.12); }
 .hero-line { display:block; overflow:hidden; }
 .hero-line > span { display:block; animation:line-reveal 1s cubic-bezier(.22,1,.36,1) both; }
+.hero-line--commonwealth > span { display:flex; align-items:center; justify-content:center; gap:1rem; }
+.hero-rule { height:1px; width:clamp(2rem,8vw,5.5rem); flex:0 1 auto; }
+.hero-rule--left { background:linear-gradient(to right,transparent,var(--color-champagne-500)); }
+.hero-rule--right { background:linear-gradient(to left,transparent,var(--color-champagne-500)); }
+@media (max-width:640px) {
+  .hero-line--commonwealth > span { gap:.65rem; }
+  .hero-rule { width:1.35rem; }
+}
 
 /* Phase 4 — animation & responsive polish */
 html { scroll-padding-top: 88px; }
