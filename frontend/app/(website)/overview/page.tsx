@@ -20,10 +20,10 @@ export default function OverviewPage() {
         crumbs={[{ label: "Home", href: "/" }, { label: "Overview" }]}
       />
 
-      <section className="bg-white">
+      <section className="bg-ivory">
         <Container className="grid gap-12 py-16 lg:grid-cols-[1fr_420px] lg:py-20">
           <article className="max-w-3xl text-[17px]">
-            <h2 className="font-display text-2xl leading-snug font-bold text-navy-950 sm:text-[28px]">
+            <h2 className="font-display text-2xl leading-snug font-bold text-ink sm:text-[28px]">
               {OVERVIEW.intro}
             </h2>
             {OVERVIEW.paragraphs.map((paragraph) => (
@@ -33,7 +33,7 @@ export default function OverviewPage() {
             ))}
           </article>
           <div className="space-y-6 lg:sticky lg:top-24 lg:self-start">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-lift">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] shadow-lift">
               <Image
                 src="/website/europe.jpg"
                 alt="European resort destination"
@@ -42,7 +42,7 @@ export default function OverviewPage() {
                 className="object-cover"
               />
             </div>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-lift">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] shadow-lift">
               <Image
                 src="/website/asia-city.jpg"
                 alt="Asia Pacific city destination"
@@ -55,26 +55,26 @@ export default function OverviewPage() {
         </Container>
       </section>
 
-      <section className="bg-canvas">
+      <section className="bg-ivory-deep/40">
         <Container className="py-16 lg:py-20">
           <Eyebrow>What we do</Eyebrow>
-          <h2 className="mt-3 max-w-3xl font-display text-3xl leading-tight font-bold text-navy-950 sm:text-4xl">
+          <h2 className="mt-3 max-w-3xl font-display text-3xl leading-tight font-bold text-ink sm:text-4xl">
             Industry-leading experience, end to end
           </h2>
           <ul className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {OVERVIEW.capabilities.map((capability) => (
               <li
                 key={capability}
-                className="flex gap-3 rounded-2xl border border-navy-100 bg-white px-5 py-5 leading-relaxed text-slate-700 shadow-card"
+                className="flex gap-3 border-b border-champagne-400/40 px-1 py-5 leading-relaxed text-slate-700"
               >
                 <span
                   aria-hidden="true"
-                  className="mt-2 h-2 w-2 shrink-0 rotate-45 bg-gold-500"
+                  className="mt-2 h-2 w-2 shrink-0 rotate-45 bg-champagne-400"
                 />
                 <span>{capability}</span>
               </li>
             ))}
-            <li className="flex items-center rounded-2xl bg-navy-900 px-5 py-5">
+            <li className="flex items-center rounded-[24px] bg-ink px-6 py-6">
               <p className="font-display text-lg leading-snug font-bold text-white">
                 {OVERVIEW.closing}
               </p>
@@ -83,13 +83,13 @@ export default function OverviewPage() {
         </Container>
       </section>
 
-      <section className="bg-white">
+      <section className="bg-ivory">
         <Container className="py-16 lg:py-20">
           <div className="text-center">
-            <p className="text-xs font-bold tracking-[0.24em] text-gold-700 uppercase">
+            <p className="text-xs font-bold tracking-[0.24em] text-champagne-500 uppercase">
               {OVERVIEW.teamKicker}
             </p>
-            <h2 className="mt-3 font-display text-3xl font-bold text-navy-950 sm:text-4xl">
+            <h2 className="mt-3 font-display text-3xl font-bold text-ink sm:text-4xl">
               {OVERVIEW.teamHeading}
             </h2>
           </div>
@@ -97,7 +97,7 @@ export default function OverviewPage() {
             {OVERVIEW.team.map((member) => (
               <li
                 key={member.name}
-                className="overflow-hidden rounded-3xl border border-navy-100 bg-white text-center shadow-card transition-all hover:-translate-y-1 hover:shadow-lift"
+                className="group overflow-hidden rounded-[24px] border border-champagne-400/50 bg-ivory text-center transition-all duration-500 hover:-translate-y-1.5 hover:shadow-lift"
               >
                 <div className="relative aspect-[4/3] overflow-hidden bg-navy-50">
                   <Image
@@ -109,10 +109,10 @@ export default function OverviewPage() {
                   />
                 </div>
                 <div className="px-5 py-5">
-                  <h3 className="font-display text-xl font-bold text-navy-950">
+                  <h3 className="font-display text-xl font-bold text-ink">
                     {member.name}
                   </h3>
-                  <p className="mt-1 text-sm font-semibold text-gold-700">
+                  <p className="mt-1 text-sm font-semibold text-champagne-500">
                     {member.role}
                   </p>
                 </div>

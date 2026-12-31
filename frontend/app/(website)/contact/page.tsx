@@ -29,22 +29,22 @@ export default function ContactPage() {
         imageAlt="City skyline at a shared ownership resort destination"
         crumbs={[{ label: "Home", href: "/" }, { label: "Contact" }]}
       />
-      <section className="bg-canvas">
+      <section className="bg-ivory">
         <Container className="grid items-start gap-8 py-16 lg:grid-cols-[380px_1fr] lg:py-20">
           <div className="space-y-5">
             {CARDS.map((card) => (
               <div
                 key={card.heading}
-                className="rounded-3xl border border-navy-100 bg-white p-6 shadow-card"
+                className="border-b border-champagne-400/40 px-1 py-6"
               >
-                <h2 className="text-xs font-bold tracking-[0.2em] text-gold-700 uppercase">
+                <h2 className="text-xs font-bold tracking-[0.2em] text-champagne-500 uppercase">
                   {card.heading}
                 </h2>
-                <p className="mt-2.5 text-base leading-relaxed font-semibold break-all text-navy-950">
+                <p className="mt-2.5 text-base leading-relaxed font-semibold break-all text-ink">
                   {card.href ? (
                     <a
                       href={card.href}
-                      className="underline decoration-gold-500/60 underline-offset-4 hover:text-gold-700"
+                      className="underline decoration-champagne-400/70 underline-offset-4 hover:text-champagne-500"
                     >
                       {card.body}
                     </a>
@@ -54,7 +54,7 @@ export default function ContactPage() {
                 </p>
               </div>
             ))}
-            <div className="rounded-3xl bg-navy-900 p-6 text-navy-100 shadow-card">
+            <div className="rounded-[24px] bg-ink p-7 text-ivory/80">
               <h2 className="font-display text-xl font-bold text-white">
                 Existing customer?
               </h2>
@@ -64,7 +64,7 @@ export default function ContactPage() {
               </p>
               <a
                 href="/login"
-                className="mt-5 inline-block rounded-full bg-gold-500 px-6 py-3 font-bold text-navy-950 transition-colors hover:bg-gold-400"
+                className="mt-5 inline-block rounded-full bg-gold-500 px-6 py-3 font-bold text-ink transition-colors hover:bg-gold-400"
               >
                 Customer Login
               </a>
