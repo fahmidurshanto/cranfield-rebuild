@@ -164,14 +164,14 @@ export default function DashboardPage() {
         <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((card) => (
             <Link key={card.label} href={card.href} className="group">
-              <Card className="flex items-center gap-4 p-6 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-lift">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy-900 text-gold-300">
+              <Card className="flex items-center gap-4 p-6 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:border-logo-blue-300 group-hover:shadow-lift">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-logo-blue-500 to-logo-blue-900 text-gold-300 shadow-[0_10px_24px_-10px_rgb(13_79_156/0.9)] ring-1 ring-gold-400/60 ring-inset">
                   {card.icon}
                 </span>
                 <span className="min-w-0 flex-1 font-display text-lg font-bold tracking-tight text-navy-950">
                   {card.label}
                 </span>
-                <IconArrowRight className="h-5 w-5 shrink-0 text-slate-300 transition-colors group-hover:text-gold-600" />
+                <IconArrowRight className="h-5 w-5 shrink-0 text-slate-300 transition-colors group-hover:text-logo-blue-600" />
               </Card>
             </Link>
           ))}

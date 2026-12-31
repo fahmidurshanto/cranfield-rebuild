@@ -4,7 +4,7 @@ export function Card({ className, children }: { className?: string; children: Re
   return (
     <section
       className={cn(
-        "min-w-0 rounded-2xl border border-slate-200/80 bg-white shadow-card",
+        "min-w-0 rounded-2xl border border-logo-blue-100 bg-white shadow-card",
         className,
       )}
     >
@@ -32,7 +32,7 @@ export function CardHeader({
       )}
     >
       <div className="flex min-w-0 items-stretch gap-3">
-        <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-gradient-to-b from-gold-300 to-gold-500" />
+        <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-gradient-to-b from-logo-blue-400 via-logo-blue-600 to-gold-500" />
         <div className="min-w-0">
           <h2 className="font-display text-[17px] font-bold tracking-tight text-navy-950">{title}</h2>
           {description && <p className="mt-0.5 text-[13px] text-slate-500">{description}</p>}
@@ -60,14 +60,14 @@ export function StatCard({
     <Card className="group relative overflow-hidden p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift sm:p-6">
       <span
         aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-gold-300 via-gold-500 to-gold-300"
+        className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-logo-blue-600 via-logo-blue-400 to-gold-400"
       />
       <div className="flex items-start justify-between gap-3">
         <p className="text-[11px] font-bold tracking-[0.14em] text-slate-500 uppercase">{label}</p>
         <span
           className={cn(
             "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105",
-            accent ? "bg-gold-100 text-gold-700" : "bg-navy-50 text-navy-700",
+            accent ? "bg-gradient-to-br from-logo-blue-600 to-logo-blue-800 text-gold-300 shadow-[0_8px_20px_-8px_rgb(13_79_156/0.9)]" : "bg-logo-blue-50 text-logo-blue-700 ring-1 ring-logo-blue-100 ring-inset",
           )}
         >
           {icon}

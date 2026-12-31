@@ -68,10 +68,10 @@ export function Modal({
         <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-100 bg-white/95 px-6 py-5 backdrop-blur">
           <span
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-gold-300 via-gold-500 to-gold-300"
+            className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-logo-blue-700 via-logo-blue-400 to-gold-400"
           />
           <div className="flex items-stretch gap-3">
-            <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-gradient-to-b from-gold-300 to-gold-500" />
+            <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-gradient-to-b from-logo-blue-400 to-gold-500" />
             <div>
             <h2 className="font-display text-xl font-bold tracking-tight text-navy-950">{title}</h2>
             {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
@@ -82,7 +82,7 @@ export function Modal({
             data-modal-close
             onClick={onClose}
             aria-label="Close"
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-gold-100 hover:text-navy-900"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-logo-blue-50 hover:text-logo-blue-800"
           >
             <IconX className="h-5 w-5" />
           </button>

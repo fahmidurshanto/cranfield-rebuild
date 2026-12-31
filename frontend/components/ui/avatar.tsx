@@ -1,11 +1,11 @@
 import { cn } from "@/lib/cn";
 
 const PALETTES = [
-  "bg-navy-800 text-gold-300",
+  "bg-logo-blue-700 text-gold-300",
   "bg-navy-600 text-navy-50",
-  "bg-gold-500 text-navy-950",
+  "bg-logo-blue-500 text-white",
   "bg-navy-950 text-gold-200",
-  "bg-gold-200 text-navy-900",
+  "bg-logo-blue-100 text-logo-blue-900",
 ];
 
 export function initialsOf(name?: string | null, email?: string | null): string {

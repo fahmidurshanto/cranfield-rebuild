@@ -24,10 +24,10 @@ export function PageHeader({
               "flex items-center gap-2 font-bold uppercase",
               hero
                 ? "text-[12px] tracking-[0.24em] text-gold-300"
-                : "text-[11px] tracking-[0.18em] text-gold-600",
+                : "text-[11px] tracking-[0.18em] text-logo-blue-600",
             )}
           >
-            <span className={cn("h-px w-6", hero ? "bg-gold-400" : "bg-gold-500")} aria-hidden="true" />
+            <span className={cn("h-px w-6", hero ? "bg-gradient-to-r from-logo-blue-400 to-gold-400" : "bg-logo-blue-600")} aria-hidden="true" />
             {eyebrow}
           </p>
         )}

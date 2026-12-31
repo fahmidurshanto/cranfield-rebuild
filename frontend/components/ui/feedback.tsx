@@ -66,7 +66,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex animate-fade-in flex-col items-center px-6 py-14 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-100 text-gold-700 ring-1 ring-gold-200 ring-inset">
+      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-logo-blue-50 text-logo-blue-700 ring-1 ring-logo-blue-200 ring-inset">
         {icon}
       </span>
       <p className="mt-4 font-display text-lg font-bold text-navy-950">{title}</p>

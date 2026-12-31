@@ -20,7 +20,7 @@ export function TableWrap({
 
 export function Thead({ children }: { children: React.ReactNode }) {
   return (
-    <thead className="bg-gradient-to-r from-navy-900 to-navy-800">
+    <thead className="bg-gradient-to-r from-logo-blue-900 via-logo-blue-700 to-logo-blue-600">
       <tr>{children}</tr>
     </thead>
   );
@@ -52,7 +52,7 @@ export function Td({ children, className }: { children: React.ReactNode; classNa
 
 export function Tr({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <tr className={cn("border-b border-slate-100 transition-colors last:border-0 hover:bg-gold-100/40", className)}>
+    <tr className={cn("border-b border-slate-100 transition-colors last:border-0 hover:bg-logo-blue-50/80", className)}>
       {children}
     </tr>
   );

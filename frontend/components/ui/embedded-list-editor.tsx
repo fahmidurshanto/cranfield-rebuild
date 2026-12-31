@@ -46,13 +46,13 @@ const ACCENTS: Record<
   { bar: string; chip: string; rowBar: string; pill: string; tile: string; avatar: string; progress: string }
 > = {
   gold: {
-    bar: "from-gold-300 via-gold-500 to-amber-400",
-    chip: "from-gold-400 to-gold-600 text-white shadow-[0_8px_20px_-8px_var(--color-gold-500)]",
-    rowBar: "from-gold-300 to-gold-500",
-    pill: "bg-gold-100 text-gold-700 ring-gold-200",
-    tile: "hover:border-gold-300 hover:bg-gold-100/30",
-    avatar: "from-navy-700 to-navy-950 text-gold-300",
-    progress: "from-gold-400 to-amber-500",
+    bar: "from-logo-blue-700 via-logo-blue-400 to-gold-400",
+    chip: "from-logo-blue-500 to-logo-blue-800 text-gold-300 shadow-[0_8px_20px_-8px_rgb(13_79_156/0.9)]",
+    rowBar: "from-logo-blue-400 to-gold-500",
+    pill: "bg-logo-blue-50 text-logo-blue-700 ring-logo-blue-200",
+    tile: "hover:border-logo-blue-300 hover:bg-logo-blue-50/70",
+    avatar: "from-logo-blue-600 to-logo-blue-900 text-gold-300",
+    progress: "from-logo-blue-500 to-gold-400",
   },
   teal: {
     bar: "from-teal-300 via-teal-500 to-cyan-400",
@@ -399,7 +399,7 @@ export function EmbeddedListEditor({
       )}
 
       {!rows.length ? (
-        <div className="mx-5 my-5 rounded-2xl border border-dashed border-gold-300 bg-gold-100/40 px-5 py-8 text-center sm:mx-6">
+        <div className="mx-5 my-5 rounded-2xl border border-dashed border-logo-blue-300 bg-logo-blue-50/70 px-5 py-8 text-center sm:mx-6">
           <p className="text-sm font-semibold text-navy-950">No entries yet</p>
           <p className="mx-auto mt-1 max-w-xs text-[13px] text-slate-500">
             Add the first entry below, then save this list.
@@ -410,7 +410,7 @@ export function EmbeddedListEditor({
           <div
             aria-hidden="true"
             className={cn(
-              "hidden gap-2.5 px-5 pt-4 pb-1 text-[11px] font-bold tracking-[0.12em] text-gold-700 uppercase sm:grid sm:px-6",
+              "hidden gap-2.5 px-5 pt-4 pb-1 text-[11px] font-bold tracking-[0.12em] text-logo-blue-700 uppercase sm:grid sm:px-6",
               rowGrid,
             )}
           >
@@ -496,7 +496,7 @@ export function EmbeddedListEditor({
         </>
       )}
 
-      <div className="flex flex-wrap items-center gap-2.5 border-t border-slate-100 bg-gradient-to-r from-navy-50/80 via-white to-gold-100/40 px-5 py-3.5 sm:px-6">
+      <div className="flex flex-wrap items-center gap-2.5 border-t border-slate-100 bg-gradient-to-r from-navy-50/80 via-white to-logo-blue-50 px-5 py-3.5 sm:px-6">
         <Button
           variant="secondary"
           size="sm"
@@ -504,7 +504,7 @@ export function EmbeddedListEditor({
           onClick={addRow}
           disabled={busy}
         >
-          <IconPlus className="h-4 w-4 text-gold-600" /> Add row
+          <IconPlus className="h-4 w-4 text-logo-blue-600" /> Add row
         </Button>
         <span className="hidden text-xs text-slate-400 md:inline">
           This list saves separately.

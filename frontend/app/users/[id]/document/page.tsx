@@ -218,7 +218,7 @@ export default function UserDocumentsPage() {
             their own documents; admins pick the customer. */}
         <Card className="overflow-hidden">
           <div className="flex items-stretch gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
-            <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-gradient-to-b from-gold-300 to-gold-500" />
+            <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-gradient-to-b from-logo-blue-400 via-logo-blue-600 to-gold-500" />
             <div>
             <h2 className="font-display text-[17px] font-bold tracking-tight text-navy-950">Upload document</h2>
             <p className="mt-0.5 text-[13px] text-slate-500">
@@ -255,8 +255,8 @@ export default function UserDocumentsPage() {
                   className={cn(
                     "flex min-h-[74px] cursor-pointer items-center gap-3.5 rounded-2xl border-2 border-dashed px-4 py-3 transition-all duration-200",
                     dragging
-                      ? "scale-[1.01] border-gold-500 bg-gold-100/70"
-                      : "border-gold-300/80 bg-gold-100/30 hover:border-gold-500 hover:bg-gold-100/50",
+                      ? "scale-[1.01] border-logo-blue-500 bg-logo-blue-100/70"
+                      : "border-logo-blue-300/80 bg-logo-blue-50/60 hover:border-logo-blue-500 hover:bg-logo-blue-50",
                   )}
                 >
                   {selectedFile ? (
@@ -285,12 +285,12 @@ export default function UserDocumentsPage() {
                     </>
                   ) : (
                     <>
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold-100 text-gold-700 shadow-sm">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-logo-blue-50 text-logo-blue-700 shadow-sm ring-1 ring-logo-blue-100 ring-inset">
                         <IconUpload className="h-5 w-5" />
                       </span>
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold text-slate-800">
-                          Drop a file here, or <span className="font-semibold text-gold-700 underline underline-offset-2">browse</span>
+                          Drop a file here, or <span className="font-semibold text-logo-blue-700 underline underline-offset-2">browse</span>
                         </span>
                         <span className="block text-xs text-slate-500">
                           Maximum 10 MB per document
@@ -321,7 +321,7 @@ export default function UserDocumentsPage() {
 
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
-            <span aria-hidden="true" className="w-1 shrink-0 self-stretch rounded-full bg-gradient-to-b from-gold-300 to-gold-500" />
+            <span aria-hidden="true" className="w-1 shrink-0 self-stretch rounded-full bg-gradient-to-b from-logo-blue-400 via-logo-blue-600 to-gold-500" />
             <div>
               <h2 className="font-display text-[17px] font-bold tracking-tight text-navy-950">
                 Documents
@@ -391,7 +391,7 @@ description="No documents on record. Upload one above."
                             onClick={() => download(f)}
                             aria-label={`Download ${f.FileName}`}
                           >
-                            {downloadingId !== f.ItemId && <IconDownload className="h-4 w-4 text-gold-600" />}
+                            {downloadingId !== f.ItemId && <IconDownload className="h-4 w-4 text-logo-blue-600" />}
                             <span className="hidden sm:inline">Download</span>
                           </Button>
                           <Button

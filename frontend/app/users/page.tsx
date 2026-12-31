@@ -222,7 +222,7 @@ description="Create the first customer account to get started."
                         <Link href={`/users/${u.ItemId}`} className="flex items-center gap-3.5">
                           <Avatar name={name} email={u.Email} />
                           <span className="min-w-0 max-w-[168px] sm:max-w-none">
-                            <span className="block truncate font-semibold text-navy-950 transition-colors group-hover:text-gold-700">
+                            <span className="block truncate font-semibold text-navy-950 transition-colors group-hover:text-logo-blue-700">
                               {name}
                             </span>
                             <span className="block truncate text-[13px] text-slate-500">
@@ -245,7 +245,7 @@ description="Create the first customer account to get started."
                         <Link
                           href={`/users/${u.ItemId}`}
                           aria-label={`Open ${name}`}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 transition-all duration-200 group-hover:bg-gold-100 group-hover:text-gold-700"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 transition-all duration-200 group-hover:bg-logo-blue-50 group-hover:text-logo-blue-700"
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4.5 w-4.5" aria-hidden="true">
                             <path d="m9 6 6 6-6 6" />

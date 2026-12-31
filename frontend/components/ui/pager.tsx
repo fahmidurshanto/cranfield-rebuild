@@ -70,7 +70,7 @@ export function Pager({
               value={pageSize}
               disabled={loading}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="min-h-9 cursor-pointer rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-semibold text-navy-900 shadow-sm transition-colors hover:border-gold-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-100 focus:outline-none disabled:opacity-60"
+              className="min-h-9 cursor-pointer rounded-lg border border-logo-blue-200 bg-white px-2 text-[13px] font-semibold text-logo-blue-900 shadow-sm transition-colors hover:border-logo-blue-400 focus:border-logo-blue-500 focus:ring-2 focus:ring-logo-blue-100 focus:outline-none disabled:opacity-60"
             >
               {pageSizeOptions.map((option) => (
                 <option key={option} value={option}>

@@ -4,7 +4,7 @@ import { IconChevronDown } from "./icons";
 const controlClasses =
   "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm " +
   "placeholder:text-slate-400 transition-all duration-200 outline-none " +
-  "hover:border-gold-400 focus:border-gold-500 focus:ring-4 focus:ring-gold-100 " +
+  "hover:border-logo-blue-400 focus:border-logo-blue-500 focus:ring-4 focus:ring-logo-blue-100 " +
   "disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 disabled:shadow-none";
 
 export function Field({
@@ -48,7 +48,7 @@ export function Select({ className, children, ...rest }: React.SelectHTMLAttribu
       >
         {children}
       </select>
-      <IconChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-gold-600" />
+      <IconChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-logo-blue-600" />
     </div>
   );
 }
@@ -67,7 +67,7 @@ export function Checkbox({
     >
       <input
         type="checkbox"
-        className="h-4.5 w-4.5 shrink-0 cursor-pointer rounded accent-gold-600"
+        className="h-4.5 w-4.5 shrink-0 cursor-pointer rounded accent-logo-blue-600"
         {...rest}
       />
       {label}

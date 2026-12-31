@@ -54,7 +54,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <span
               className={cn(
                 "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full",
-                t.tone === "success" ? "bg-gold-500 text-navy-950" : "bg-white/20 text-white",
+                t.tone === "success" ? "bg-logo-blue-500 text-white" : "bg-white/20 text-white",
               )}
             >
               {t.tone === "success" ? (

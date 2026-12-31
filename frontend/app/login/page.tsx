@@ -143,7 +143,7 @@ export default function LoginPage() {
               </span>
             </div>
             <div className="rounded-2xl border border-slate-200/90 bg-white p-7 shadow-lift sm:p-10">
-              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-100 text-gold-600">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-logo-blue-50 text-logo-blue-700 ring-1 ring-logo-blue-100 ring-inset">
                 <IconLock className="h-7 w-7" />
               </span>
               <h2 className="mt-5 text-center text-[26px] font-bold tracking-tight text-navy-950">

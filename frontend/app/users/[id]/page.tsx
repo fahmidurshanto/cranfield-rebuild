@@ -279,7 +279,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
           }
           actions={
             <ButtonLink href={isAdmin ? "/users" : "/dashboard"} variant="secondary">
-              <IconArrowLeft className="h-4.5 w-4.5 text-gold-600" />
+              <IconArrowLeft className="h-4.5 w-4.5 text-logo-blue-600" />
               {isAdmin ? "Back to customers" : "Back to dashboard"}
             </ButtonLink>
           }
@@ -311,10 +311,10 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
             <section className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-gold-300 via-gold-500 to-gold-300"
+                className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-logo-blue-600 via-logo-blue-400 to-gold-400"
               />
               <div className="relative flex flex-wrap items-center gap-5 px-6 py-6 sm:px-8">
-                <Avatar name={displayName} email={user.Email} size="lg" className="ring-gold-200" />
+                <Avatar name={displayName} email={user.Email} size="lg" className="ring-logo-blue-200" />
                 <div className="min-w-0 flex-1">
                   <h2 className="truncate font-display text-2xl font-bold tracking-tight text-navy-950">
                     {displayName}
@@ -348,14 +348,14 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
               <Card className="group/details relative overflow-hidden transition-shadow duration-300 hover:shadow-lift">
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-gold-300 via-gold-500 to-amber-400"
+                  className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-logo-blue-700 via-logo-blue-400 to-gold-400"
                 />
                 <CardHeader
                   title={isSelf && !isAdmin ? "My details" : "Customer details"}
                   description="Core contact and identity fields"
-                  className="bg-gradient-to-r from-navy-50/70 via-white to-gold-100/30"
+                  className="bg-gradient-to-r from-logo-blue-50 via-white to-gold-100/30"
                   action={
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-gold-400 to-gold-600 text-white shadow-[0_8px_20px_-8px_var(--color-gold-500)] transition-transform duration-300 group-hover/details:scale-105">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-logo-blue-500 to-logo-blue-800 text-gold-300 shadow-[0_8px_20px_-8px_rgb(13_79_156/0.9)] transition-transform duration-300 group-hover/details:scale-105">
                       <IconUser className="h-5 w-5" />
                     </span>
                   }
@@ -366,7 +366,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                       key={key}
                       label={label}
                       htmlFor={`f-${key}`}
-                      className="rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-sm transition-all duration-200 hover:border-gold-300 hover:bg-gold-100/20 [&>label]:text-[11px] [&>label]:font-bold [&>label]:tracking-[0.12em] [&>label]:text-gold-700 [&>label]:uppercase"
+                      className="rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-sm transition-all duration-200 hover:border-logo-blue-300 hover:bg-logo-blue-50/70 [&>label]:text-[11px] [&>label]:font-bold [&>label]:tracking-[0.12em] [&>label]:text-logo-blue-700 [&>label]:uppercase"
                     >
                       <Input
                         id={`f-${key}`}
@@ -381,7 +381,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                     label="Password"
                     htmlFor="f-password"
                     hint="Leave blank to keep the current password; type a new one (min 8) to change it."
-                    className="rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-sm transition-all duration-200 hover:border-gold-300 hover:bg-gold-100/20 [&>label]:text-[11px] [&>label]:font-bold [&>label]:tracking-[0.12em] [&>label]:text-gold-700 [&>label]:uppercase"
+                    className="rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-sm transition-all duration-200 hover:border-logo-blue-300 hover:bg-logo-blue-50/70 [&>label]:text-[11px] [&>label]:font-bold [&>label]:tracking-[0.12em] [&>label]:text-logo-blue-700 [&>label]:uppercase"
                   >
                     <Input
                       id="f-password"
@@ -413,7 +413,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                       : "Managed by your Cranfield administrator — read only for you"
                   }
                   action={
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-100 text-gold-700">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-logo-blue-50 text-logo-blue-700 ring-1 ring-logo-blue-100 ring-inset">
                       <IconShield className="h-5 w-5" />
                     </span>
                   }
@@ -426,9 +426,9 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                 />
               </Card>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-200 bg-white px-5 py-3.5 shadow-[inset_3px_0_0_var(--color-gold-500)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-logo-blue-200 bg-logo-blue-50/60 px-5 py-3.5 shadow-[inset_3px_0_0_var(--color-logo-blue-600)]">
                 <p className="flex items-center gap-2 text-[13px] text-slate-500">
-                  <IconFile className="h-4 w-4 text-gold-600" />
+                  <IconFile className="h-4 w-4 text-logo-blue-600" />
                   Profile save leaves the embedded lists below untouched — each list saves separately.
                 </p>
                 <Button type="submit" variant="gold" loading={busy} size="lg">

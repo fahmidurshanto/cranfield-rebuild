@@ -243,7 +243,7 @@ export function PortalMessagesProvider({
           description={`Message from Cranfield Commonwealth Trust Limited · ${formatMessageDate(popup.CreatedAt)}`}
           wide
         >
-          <div className="rounded-2xl border border-gold-300 bg-gold-100/40 px-5 py-4">
+          <div className="rounded-2xl border border-logo-blue-200 bg-logo-blue-50/80 px-5 py-4">
             <p className="text-sm leading-relaxed whitespace-pre-wrap text-slate-800">
               {popup.Message}
             </p>
@@ -274,7 +274,7 @@ export function PortalMessagesProvider({
       >
         {selected ? (
           <div>
-            <div className="rounded-2xl border border-gold-300 bg-gold-100/40 px-5 py-4">
+            <div className="rounded-2xl border border-logo-blue-200 bg-logo-blue-50/80 px-5 py-4">
               <p className="text-sm leading-relaxed whitespace-pre-wrap text-slate-800">
                 {selected.Message}
               </p>
@@ -298,9 +298,9 @@ export function PortalMessagesProvider({
                 <button
                   type="button"
                   onClick={() => setSelectedId(message._id)}
-                  className="flex w-full cursor-pointer items-start gap-3 rounded-2xl border border-gold-300 bg-gold-100/40 px-4 py-3.5 text-left transition-colors hover:bg-gold-100/70"
+                  className="flex w-full cursor-pointer items-start gap-3 rounded-2xl border border-logo-blue-200 bg-logo-blue-50/80 px-4 py-3.5 text-left transition-colors hover:border-logo-blue-300 hover:bg-logo-blue-100/70"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-500 text-navy-950">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-logo-blue-500 to-logo-blue-800 text-gold-300 shadow-[0_8px_20px_-8px_rgb(13_79_156/0.9)]">
                     <IconMail className="h-5 w-5" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -339,7 +339,7 @@ export function PortalMessageBadge() {
           ? "Messages from Cranfield"
           : `Messages from Cranfield, ${count} highlighted`
       }
-      className="relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-navy-800 transition-colors hover:border-gold-400 hover:text-navy-950"
+      className="relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-navy-800 transition-colors hover:border-logo-blue-400 hover:bg-logo-blue-50 hover:text-logo-blue-900"
     >
       <IconBell className="h-5 w-5" />
       {count > 0 && (
@@ -365,13 +365,13 @@ export function PortalMessageBanners() {
           key={message._id}
           type="button"
           onClick={() => openList(message._id)}
-          className="flex w-full cursor-pointer items-start gap-4 rounded-2xl border-2 border-gold-400 bg-gold-100/50 px-5 py-4 text-left shadow-[inset_4px_0_0_var(--color-gold-500)] transition-colors hover:bg-gold-100/80"
+          className="flex w-full cursor-pointer items-start gap-4 rounded-2xl border-2 border-logo-blue-300 bg-logo-blue-50 px-5 py-4 text-left shadow-[inset_4px_0_0_var(--color-logo-blue-600)] transition-colors hover:bg-logo-blue-100/80"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gold-500 text-navy-950">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-logo-blue-500 to-logo-blue-800 text-gold-300 shadow-[0_8px_20px_-8px_rgb(13_79_156/0.9)]">
             <IconMail className="h-5.5 w-5.5" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-extrabold tracking-[0.14em] text-gold-700 uppercase">
+            <span className="block text-[11px] font-extrabold tracking-[0.14em] text-logo-blue-700 uppercase">
               Message from Cranfield
             </span>
             <span className="mt-0.5 block truncate font-display text-lg font-bold tracking-tight text-navy-950">

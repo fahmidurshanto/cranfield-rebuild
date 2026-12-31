@@ -184,7 +184,7 @@ export default function AppShell({
                       {active && (
                         <span
                           aria-hidden="true"
-                          className="absolute right-3 bottom-0 left-3 h-[3px] rounded-t-full bg-gold-500 xl:right-3.5 xl:left-3.5"
+                          className="absolute right-3 bottom-0 left-3 h-[3px] rounded-t-full bg-gradient-to-r from-logo-blue-600 to-gold-400 xl:right-3.5 xl:left-3.5"
                         />
                       )}
                     </Link>
@@ -206,16 +206,16 @@ export default function AppShell({
                 <button
                   type="button"
                   onClick={signOut}
-                  className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-gold-400 bg-gold-100/50 px-4 text-sm font-semibold whitespace-nowrap text-navy-900 transition-colors hover:bg-gold-100 sm:inline-flex"
+                  className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-logo-blue-300 bg-logo-blue-50 px-4 text-sm font-semibold whitespace-nowrap text-navy-900 transition-colors hover:bg-logo-blue-100 sm:inline-flex"
                 >
-                  <IconLock className="h-4 w-4 text-gold-700" />
+                  <IconLock className="h-4 w-4 text-logo-blue-700" />
                   Logout
                 </button>
                 <button
                   type="button"
                   onClick={signOut}
                   aria-label="Logout"
-                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-gold-400 bg-gold-100/50 text-navy-900 transition-colors hover:bg-gold-100 sm:hidden"
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-logo-blue-300 bg-logo-blue-50 text-logo-blue-900 transition-colors hover:bg-logo-blue-100 sm:hidden"
                 >
                   <IconLogout className="h-5 w-5" />
                 </button>
@@ -257,11 +257,11 @@ export default function AppShell({
                           className={cn(
                             "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
                             active
-                              ? "bg-navy-50 text-navy-950 shadow-[inset_3px_0_0_var(--color-gold-500)]"
+                              ? "bg-navy-50 text-navy-950 shadow-[inset_3px_0_0_var(--color-logo-blue-600)]"
                               : "text-slate-600 hover:bg-navy-50 hover:text-navy-900",
                           )}
                         >
-                          <span className={active ? "text-gold-600" : "text-navy-400"}>{item.icon}</span>
+                          <span className={active ? "text-logo-blue-600" : "text-navy-400"}>{item.icon}</span>
                           {item.label}
                         </Link>
                       </li>
@@ -273,7 +273,7 @@ export default function AppShell({
 
             <span
               aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-gold-300 via-gold-500 to-gold-300"
+              className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-logo-blue-600 via-logo-blue-400 to-gold-400"
             />
           </header>
 
@@ -308,7 +308,7 @@ export default function AppShell({
             reserved.
           </p>
           <p className="flex items-center gap-1.5 font-semibold text-navy-800">
-            <IconShield className="h-3.5 w-3.5 text-gold-600" />
+            <IconShield className="h-3.5 w-3.5 text-logo-blue-600" />
             Secure portal session · {isAdmin ? "Administrator portal" : "Customer portal"}
           </p>
         </div>

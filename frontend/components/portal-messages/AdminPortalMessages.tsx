@@ -37,7 +37,7 @@ function statusLabel(message: PortalMessage): { text: string; classes: string } 
     return { text: "Removed from customer portal", classes: "bg-slate-100 text-slate-600" };
   }
   if (message.PopupDismissedAt) {
-    return { text: "Seen by customer · highlighted", classes: "bg-gold-100 text-gold-800" };
+    return { text: "Seen by customer · highlighted", classes: "bg-logo-blue-50 text-logo-blue-800 ring-1 ring-logo-blue-200 ring-inset" };
   }
   return { text: "Waiting for customer popup", classes: "bg-red-50 text-red-700" };
 }
@@ -173,11 +173,11 @@ export default function AdminPortalMessages({
                   className={
                     message.DeletedAt
                       ? "rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-4"
-                      : "rounded-2xl border border-gold-300 bg-gold-100/40 px-4 py-4"
+                      : "rounded-2xl border border-logo-blue-200 bg-logo-blue-50/80 px-4 py-4"
                   }
                 >
                   <div className="flex flex-wrap items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-gold-300">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-logo-blue-600 to-logo-blue-900 text-gold-300 shadow-[0_8px_20px_-8px_rgb(13_79_156/0.9)]">
                       <IconMail className="h-5 w-5" />
                     </span>
                     <div className="min-w-0 flex-1">

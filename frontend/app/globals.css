@@ -13,6 +13,18 @@
   --color-navy-900: #0e2036;
   --color-navy-950: #081627;
 
+  /* Logo blue (sampled from cctl-logo: deep #051a37) + brighter portal touch */
+  --color-logo-blue-50: #eaf2fd;
+  --color-logo-blue-100: #d6e6fa;
+  --color-logo-blue-200: #aecdf3;
+  --color-logo-blue-300: #7aa9e6;
+  --color-logo-blue-400: #3d7fd1;
+  --color-logo-blue-500: #1763b8;
+  --color-logo-blue-600: #0d4f9c;
+  --color-logo-blue-700: #0a4182;
+  --color-logo-blue-800: #073468;
+  --color-logo-blue-900: #051a37;
+
   --color-gold-100: #f7ecd2;
   --color-gold-200: #efdcab;
   --color-gold-300: #e7cf8f;
@@ -107,7 +119,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-gold-500);
+  outline: 2px solid var(--color-logo-blue-500);
   outline-offset: 2px;
 }
 

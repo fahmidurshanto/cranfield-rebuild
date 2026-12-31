@@ -161,7 +161,7 @@ function SectionHeading({
     <div className="flex items-center gap-3">
       <span
         aria-hidden="true"
-        className="h-8 w-1 shrink-0 rounded-full bg-gradient-to-b from-gold-300 to-gold-500"
+        className="h-8 w-1 shrink-0 rounded-full bg-gradient-to-b from-logo-blue-400 via-logo-blue-600 to-gold-500"
       />
       <div>
         <h3 className="font-display text-[17px] font-bold tracking-tight text-navy-950">
@@ -200,10 +200,10 @@ export default function TrustFinanceFields({
             description="Your finance total and how it is made up"
           />
           <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-navy-900 via-navy-950 to-navy-900 px-6 py-6 shadow-card">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-logo-blue-700 via-logo-blue-900 to-navy-950 ring-1 ring-logo-blue-400/50 ring-inset px-6 py-6 shadow-card">
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-gold-300 via-gold-500 to-gold-300"
+                className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-logo-blue-400 via-gold-400 to-logo-blue-400"
               />
               <p className="text-[11px] font-bold tracking-[0.18em] text-gold-300 uppercase">
                 Finance total
@@ -219,12 +219,12 @@ export default function TrustFinanceFields({
               {BREAKDOWN_FIELDS.map(([key, label]) => (
                 <div
                   key={key}
-                  className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 transition-colors last:border-0 hover:bg-gold-100/40"
+                  className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 transition-colors last:border-0 hover:bg-logo-blue-50/80"
                 >
                   <span className="flex min-w-0 items-center gap-3">
                     <span
                       aria-hidden="true"
-                      className="h-8 w-1 shrink-0 rounded-full bg-gradient-to-b from-gold-300 to-gold-500"
+                      className="h-8 w-1 shrink-0 rounded-full bg-gradient-to-b from-logo-blue-400 via-logo-blue-600 to-gold-500"
                     />
                     <span className="truncate text-sm font-semibold text-navy-950">
                       {label}
@@ -245,7 +245,7 @@ export default function TrustFinanceFields({
               title="Trust & compliance status"
               description="Completion status of your trust and compliance items"
             />
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-100 px-3 py-1 text-[12px] font-bold text-gold-700 ring-1 ring-gold-200 ring-inset">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-logo-blue-50 px-3 py-1 text-[12px] font-bold text-logo-blue-700 ring-1 ring-logo-blue-200 ring-inset">
               <IconShield className="h-3.5 w-3.5" />
               {visibleStatusFields.length}{" "}
               {visibleStatusFields.length === 1 ? "item" : "items"}
@@ -256,7 +256,7 @@ export default function TrustFinanceFields({
               {visibleStatusFields.map(([key, label]) => (
                 <div
                   key={key}
-                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-100 px-5 py-3.5 transition-colors last:border-0 hover:bg-gold-100/40"
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-100 px-5 py-3.5 transition-colors last:border-0 hover:bg-logo-blue-50/80"
                 >
                   <span className="text-sm font-semibold text-navy-950">
                     {label}
@@ -266,7 +266,7 @@ export default function TrustFinanceFields({
               ))}
             </div>
           ) : (
-            <p className="mt-4 rounded-2xl border border-dashed border-gold-300 bg-gold-100/40 px-5 py-6 text-center text-sm text-slate-500">
+            <p className="mt-4 rounded-2xl border border-dashed border-logo-blue-300 bg-logo-blue-50/70 px-5 py-6 text-center text-sm text-slate-500">
               No trust or compliance status has been recorded yet.
             </p>
           )}
