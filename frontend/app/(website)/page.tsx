@@ -38,31 +38,21 @@ export default function HomePage() {
         <HeroVariants />
         <div className="relative mx-auto max-w-7xl px-6 pt-36 sm:pt-40 lg:px-8">
           <div className="mx-auto max-w-4xl text-center">
-            <p className="animate-fade-up inline-flex items-center gap-2.5 rounded-full border border-champagne-400/50 bg-white/70 px-5 py-2 text-[11px] font-bold tracking-[0.28em] text-gold-700 uppercase shadow-sm backdrop-blur sm:text-xs">
-              <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-gradient-to-r from-champagne-400 to-cyan-500" />
-              {HOME.heroKicker}
+            <p className="animate-fade-up inline-flex items-center gap-3 rounded-full border border-champagne-400/50 bg-white/70 px-5 py-2 text-[11px] font-extrabold tracking-[0.32em] text-gold-700 uppercase shadow-sm backdrop-blur sm:text-xs">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-gradient-to-br from-champagne-400 to-gold-600" />
+              Cranfield Commonwealth Trust Limited
+              <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-gradient-to-br from-champagne-400 to-gold-600" />
             </p>
-            <h1 className="animate-fade-up relative mx-auto mt-10 max-w-3xl px-5 py-11 sm:px-14 sm:py-14">
-              <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-t-[11rem] rounded-b-[2rem] border border-champagne-500/50 bg-white/35 shadow-[0_24px_60px_-28px_rgb(8_22_39/0.35)] backdrop-blur-[2px]" />
-              <span aria-hidden="true" className="pointer-events-none absolute inset-2.5 rounded-t-[10rem] rounded-b-[1.6rem] border border-champagne-500/35" />
-              <span aria-hidden="true" className="absolute top-5 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-gradient-to-br from-champagne-400 to-gold-600 shadow-[0_0_14px_rgb(212_179_106/0.8)]" />
-              <span className="relative block font-display">
-                <span className="block text-[13vw] leading-[1.02] font-medium tracking-[-0.02em] text-navy-950 [text-shadow:0_10px_30px_rgb(8_22_39/0.12)] sm:text-7xl xl:text-[5.25rem]">
-                  Cranfield
-                </span>
-                <span className="block bg-gradient-to-r from-navy-950 via-navy-700 to-gold-600 bg-clip-text text-[11.5vw] leading-[1.08] font-medium tracking-[-0.02em] text-transparent sm:text-7xl xl:text-[5.25rem]">
-                  Commonwealth
-                </span>
-              </span>
-              <span aria-hidden="true" className="relative mx-auto mt-7 flex max-w-xs items-center justify-center gap-3">
-                <span className="h-px flex-1 bg-gradient-to-r from-transparent to-champagne-500" />
-                <span className="h-1.5 w-1.5 rotate-45 bg-champagne-500" />
-                <span className="h-px flex-1 bg-gradient-to-l from-transparent to-champagne-500" />
-              </span>
-              <span className="relative mt-6 block pl-[0.55em] font-sans text-sm font-extrabold tracking-[0.55em] text-gold-700 uppercase sm:text-lg">
-                Trust Limited
-              </span>
+            <h1 className="animate-fade-up mx-auto mt-9 max-w-4xl font-display text-[13vw] leading-[1.04] font-medium tracking-[-0.02em] text-navy-950 [text-shadow:0_10px_30px_rgb(8_22_39/0.10)] sm:text-7xl xl:text-[5.5rem]" style={{animationDelay:"120ms"}}>
+              Trusted foundations for{" "}
+              <em className="bg-gradient-to-r from-gold-700 via-champagne-500 to-gold-600 bg-clip-text text-transparent">shared leisure success.</em>
             </h1>
+            <div aria-hidden="true" className="animate-fade-up mx-auto mt-8 flex max-w-xs items-center justify-center gap-3" style={{animationDelay:"180ms"}}>
+              <span className="h-px flex-1 bg-gradient-to-r from-transparent to-champagne-500" />
+              <span className="h-1.5 w-1.5 rotate-45 bg-champagne-500 shadow-[0_0_12px_rgb(212_179_106/0.8)]" />
+              <span className="h-px flex-1 bg-gradient-to-l from-transparent to-champagne-500" />
+            </div>
+            <p className="animate-fade-up mt-5 text-[11px] font-bold tracking-[0.28em] text-slate-500 uppercase" style={{animationDelay:"200ms"}}>{HOME.heroKicker}</p>
             <p className="animate-fade-up mx-auto mt-7 max-w-2xl text-[17px] leading-[1.8] text-slate-600" style={{animationDelay:"220ms"}}>{HOME.aboutLead}</p>
             <div className="animate-fade-up mt-10 flex flex-wrap justify-center gap-3" style={{animationDelay:"320ms"}}>
               <Link href="/overview" className="btn-gold rounded-full px-9 py-4 font-bold text-navy-950">Discover CCTL</Link>
