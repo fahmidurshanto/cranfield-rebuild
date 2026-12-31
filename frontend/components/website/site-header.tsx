@@ -194,7 +194,7 @@ export function SiteHeader() {
           Below xl the top header + hamburger above stays exactly as before. */}
       <nav
         aria-label="Primary"
-        className="fixed bottom-5 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-0.5 rounded-full border border-ivory-deep bg-ivory/85 px-3 py-2 shadow-[0_20px_50px_-16px_rgb(11_26_43/0.45)] backdrop-blur-xl xl:flex"
+        className="fixed bottom-5 left-1/2 z-50 hidden w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-0.5 rounded-full border border-ivory-deep bg-ivory/85 px-3 py-2 shadow-[0_20px_50px_-16px_rgb(11_26_43/0.45)] backdrop-blur-xl xl:flex"
       >
         <Link
           href="/"
@@ -216,7 +216,7 @@ export function SiteHeader() {
         <Link href="/overview" className={linkCls(pathname === "/overview")}>
           Overview
         </Link>
-        {GROUPS.map((group) => {
+        {GROUPS.map((group, groupIndex) => {
           const active = pathname.startsWith(group.href);
           const open = openGroup === group.key;
           return (
@@ -237,7 +237,7 @@ export function SiteHeader() {
                 <Chevron open={open} />
               </button>
               {open && (
-                <div className="absolute bottom-full left-0 min-w-72 pb-3">
+                <div className={cn("absolute bottom-full min-w-72 pb-3", groupIndex === GROUPS.length - 1 ? "right-0" : "left-0")}>
                   <ul className="animate-scale-in origin-bottom overflow-hidden rounded-2xl border border-navy-100 bg-white/95 py-2 shadow-lift backdrop-blur">
                     <li>
                       <Link
