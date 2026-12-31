@@ -232,6 +232,10 @@ export async function apiFetch<T = ApiEnvelope<unknown>>(
     if (body && typeof body === "object" && !(body instanceof FormData)) {
       headers.set("content-type", "application/json");
       body = JSON.stringify(body);
+    } else if (typeof body === "string" && body && !headers.has("content-type")) {
+      // Callers may pass a pre-stringified JSON body; without this header
+      // Express leaves req.body empty and the API answers 400.
+      headers.set("content-type", "application/json");
     }
     return fetch(`${API_URL}${path}`, {
       ...opts,
