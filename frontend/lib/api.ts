@@ -84,6 +84,14 @@ export interface LoginStats {
 // Admin -> customer portal message (2026-12-30). Dismissing the popup
 // sets PopupDismissedAt only; the message stays highlighted until an
 // administrator deletes it (soft delete, kept in admin history).
+export interface PortalMessageReply {
+  _id: string;
+  Message: string;
+  CreatedBy?: string | null;
+  CreatedByName?: string | null;
+  CreatedAt?: string | null;
+}
+
 export interface PortalMessage {
   ItemId: string;
   _id: string;
@@ -99,6 +107,9 @@ export interface PortalMessage {
   DeletedBy?: string | null;
   DeletedByName?: string | null;
   Status: "awaiting-popup" | "seen" | "deleted";
+  /** Customer replies in this message thread (2026-12-31). */
+  Replies?: PortalMessageReply[];
+  LastReplyAt?: string | null;
 }
 
 export interface ApiEnvelope<T> {

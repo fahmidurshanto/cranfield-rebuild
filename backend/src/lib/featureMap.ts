@@ -77,6 +77,7 @@ export const FALLBACK_ROLES: Record<string, string[]> = {
   "portal-message/create": ["admin"],
   "portal-message/mine": ["admin", "customer", "appuser"],
   "portal-message/dismiss": ["admin", "customer", "appuser"],
+  "portal-message/reply": ["customer", "appuser"], // customer replies to own message (2026-12-31)
   "portal-message/by-user": ["admin"],
   "portal-message/delete": ["admin"],
 };

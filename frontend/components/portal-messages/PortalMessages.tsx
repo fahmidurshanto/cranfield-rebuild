@@ -21,7 +21,7 @@ import {
 import { usePathname } from "next/navigation";
 import type { SessionUser } from "@/lib/auth";
 import { apiFetch, type ApiEnvelope, type PortalMessage } from "@/lib/api";
-import { Button, IconBell, IconMail, Modal, useToast } from "@/components/ui";
+import { Button, IconBell, IconMail, Modal, Textarea, useToast } from "@/components/ui";
 
 const POLL_MS = 5000;
 
@@ -50,6 +50,84 @@ export function formatMessageDate(value?: string | null): string {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+
+/** Reply thread + composer under one message (customer reply, 2026-12-31). */
+function MessageThread({
+  message,
+  onReplied,
+}: {
+  message: PortalMessage;
+  onReplied: () => void;
+}) {
+  const { toast } = useToast();
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const replies = message.Replies || [];
+
+  async function sendReply(e: React.FormEvent) {
+    e.preventDefault();
+    const text = draft.trim();
+    if (!text || sending) return;
+    setSending(true);
+    try {
+      await apiFetch(`/portal-message/${message._id}/reply`, {
+        method: "POST",
+        body: { Message: text },
+      });
+      setDraft("");
+      toast("success", "Reply sent. Our team will see it with this message.");
+      onReplied();
+    } catch (err) {
+      toast("error", err instanceof Error ? err.message : "Reply could not be sent");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      {replies.length > 0 && (
+        <ul className="space-y-2.5" aria-label="Your replies">
+          {replies.map((reply) => (
+            <li key={reply._id} className="flex justify-end">
+              <div className="max-w-[85%] rounded-2xl rounded-br-md bg-navy-900 px-4 py-3">
+                <p className="text-[11px] font-extrabold tracking-[0.12em] text-gold-300 uppercase">
+                  You · {formatMessageDate(reply.CreatedAt)}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap text-white">
+                  {reply.Message}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={sendReply} className="mt-3.5">
+        <label
+          htmlFor={`portal-reply-${message._id}`}
+          className="text-[13px] font-bold text-navy-950"
+        >
+          Reply to this message
+        </label>
+        <Textarea
+          id={`portal-reply-${message._id}`}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          maxLength={5000}
+          rows={3}
+          placeholder="Write your reply…"
+          className="mt-1.5"
+        />
+        <div className="mt-2.5 flex justify-end">
+          <Button type="submit" variant="gold" loading={sending} disabled={!draft.trim()}>
+            {sending ? "Sending…" : "Send reply"}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
 }
 
 export function PortalMessagesProvider({
@@ -170,6 +248,7 @@ export function PortalMessagesProvider({
               {popup.Message}
             </p>
           </div>
+          <MessageThread message={popup} onReplied={() => void refresh()} />
           <p className="mt-4 text-[13px] text-slate-500">
             Closing this popup does not remove the message — it stays highlighted in your
             portal until our team removes it.
@@ -200,6 +279,7 @@ export function PortalMessagesProvider({
                 {selected.Message}
               </p>
             </div>
+            <MessageThread message={selected} onReplied={() => void refresh()} />
             <div className="mt-5 flex flex-wrap justify-between gap-2.5">
               <Button variant="secondary" onClick={() => setSelectedId(null)}>
                 All messages
@@ -232,6 +312,8 @@ export function PortalMessagesProvider({
                     </span>
                     <span className="mt-1 block text-xs text-slate-500">
                       {formatMessageDate(message.CreatedAt)}
+                      {(message.Replies?.length || 0) > 0 &&
+                        ` · ${message.Replies!.length} ${message.Replies!.length === 1 ? "reply" : "replies"} from you`}
                     </span>
                   </span>
                 </button>

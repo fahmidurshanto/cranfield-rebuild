@@ -41,6 +41,15 @@ function serialize(message: any) {
     DeletedAt: message.DeletedAt ?? null,
     DeletedBy: message.DeletedBy ?? null,
     DeletedByName: message.DeletedByName ?? null,
+    // Customer reply thread (2026-12-31), oldest first.
+    Replies: (Array.isArray(message.Replies) ? message.Replies : []).map((r: any) => ({
+      _id: r._id,
+      Message: r.Message,
+      CreatedBy: r.CreatedBy ?? null,
+      CreatedByName: r.CreatedByName ?? null,
+      CreatedAt: r.CreatedAt ?? null,
+    })),
+    LastReplyAt: message.LastReplyAt ?? null,
     // Derived status for the admin history / customer highlight.
     Status: message.DeletedAt
       ? "deleted"
@@ -103,6 +112,8 @@ portalMessageRouter.post(
       DeletedAt: null,
       DeletedBy: null,
       DeletedByName: null,
+      Replies: [],
+      LastReplyAt: null,
     });
     return res.status(201).json({ IsSuccess: true, Data: serialize(created.toObject()) });
   },
@@ -150,6 +161,56 @@ portalMessageRouter.post(
       message.UpdatedAt = now;
     }
     return res.json({ IsSuccess: true, Data: serialize(message) });
+  },
+);
+
+
+// POST /portal-message/:id/reply — owner only (2026-12-31). The customer
+// replies inside the same message thread; the reply is embedded on the
+// message so the admin history shows the conversation in one place.
+// Replying does not dismiss the popup or remove the highlight — only an
+// administrator deleting the message does that. Another customer's
+// message (or a deleted one) is a 404.
+const replyLimit = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 60,
+  key: (req) => `portal-message-reply:${req.auth?.UserId || req.ip || "unknown"}`,
+});
+
+portalMessageRouter.post(
+  "/:id/reply",
+  featureMap("portal-message/reply"),
+  replyLimit,
+  async (req: Request, res: Response) => {
+    const id = String(req.params.id);
+    const Message =
+      typeof req.body?.Message === "string" ? req.body.Message.trim() : "";
+    if (!Message) return res.status(400).json({ message: "Message is required" });
+    if (Message.length > MAX_MESSAGE_LENGTH) {
+      return res
+        .status(400)
+        .json({ message: `Message must be at most ${MAX_MESSAGE_LENGTH} characters` });
+    }
+    const now = new Date();
+    const reply = {
+      _id: newId(),
+      Message,
+      CreatedBy: req.auth!.UserId,
+      CreatedByName: req.auth!.UserName || null,
+      CreatedAt: now,
+    };
+    const result = await PortalMessage.updateOne(
+      { _id: id, UserId: req.auth!.UserId, DeletedAt: null },
+      { $push: { Replies: reply }, $set: { LastReplyAt: now, UpdatedAt: now } },
+    );
+    if (!result.matchedCount) {
+      return res.status(404).json({ message: "Message not found" });
+    }
+    const message: any = await PortalMessage.findOne({
+      _id: id,
+      UserId: req.auth!.UserId,
+    }).lean<any>();
+    return res.status(201).json({ IsSuccess: true, Data: serialize(message) });
   },
 );
 

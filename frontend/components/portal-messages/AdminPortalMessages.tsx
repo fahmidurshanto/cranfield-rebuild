@@ -26,6 +26,13 @@ import {
 import { formatMessageDate } from "./PortalMessages";
 
 function statusLabel(message: PortalMessage): { text: string; classes: string } {
+  const replyCount = message.Replies?.length || 0;
+  if (!message.DeletedAt && replyCount > 0) {
+    return {
+      text: `Customer replied (${replyCount})`,
+      classes: "bg-emerald-100 text-emerald-800",
+    };
+  }
   if (message.DeletedAt) {
     return { text: "Removed from customer portal", classes: "bg-slate-100 text-slate-600" };
   }
@@ -88,6 +95,14 @@ export default function AdminPortalMessages({
       cancelled = true;
     };
   }, [userId]);
+
+  // Customer replies appear without a manual reload.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -192,6 +207,24 @@ export default function AdminPortalMessages({
                           </span>
                         )}
                       </div>
+                      {(message.Replies?.length || 0) > 0 && (
+                        <ul className="mt-3 space-y-2" aria-label="Customer replies">
+                          {message.Replies!.map((reply) => (
+                            <li
+                              key={reply._id}
+                              className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5"
+                            >
+                              <p className="text-[11px] font-extrabold tracking-[0.12em] text-emerald-800 uppercase">
+                                Reply from {reply.CreatedByName || customerName} ·{" "}
+                                {formatMessageDate(reply.CreatedAt)}
+                              </p>
+                              <p className="mt-1 text-sm leading-relaxed break-words whitespace-pre-wrap text-slate-800">
+                                {reply.Message}
+                              </p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                     {!message.DeletedAt && (
                       <Button

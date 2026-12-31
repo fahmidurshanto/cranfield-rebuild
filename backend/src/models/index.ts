@@ -130,6 +130,10 @@ const portalMessageSchema = new Schema(
     DeletedAt: Date,
     DeletedBy: String,
     DeletedByName: String,
+    // Customer replies (2026-12-31), embedded thread on the message:
+    // [{ _id, Message, CreatedBy, CreatedByName, CreatedAt }].
+    Replies: { type: Array, default: [] },
+    LastReplyAt: Date,
   },
   { strict: false, autoIndex: false, collection: "portalmessages" },
 );
