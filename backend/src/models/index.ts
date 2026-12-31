@@ -75,6 +75,12 @@ const fileInfoSchema = new Schema(
     FileName: String,
     FileLocation: String,
     FileSize: Number,
+    // Document view limit (2026-12-31, Hutchinson-style admin control):
+    // additive only — absent/null ViewLimit = unlimited (every existing
+    // record), ViewCount counts customer downloads/views only.
+    ViewLimit: Number,
+    ViewCount: Number,
+    LastViewedAt: Date,
   },
   { strict: false, autoIndex: false, timestamps: true, collection: "fileinfos" },
 );

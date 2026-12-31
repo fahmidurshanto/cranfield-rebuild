@@ -107,13 +107,32 @@ function canAccess(req: Request, file: any): boolean {
   return !!userId && ids.includes(userId);
 }
 
+// Document view limit (2026-12-31): admin controls how many times the
+// customer may view/download each document. ViewLimit absent/null =
+// unlimited, so every existing record keeps working exactly as before;
+// ViewCount only ever counts customer (non-admin) downloads.
+function viewLimitOf(file: any): number | null {
+  const v = file?.ViewLimit;
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null;
+}
+function viewCountOf(file: any): number {
+  const v = file?.ViewCount;
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+}
+
 function fileItem(file: any) {
+  const viewLimit = viewLimitOf(file);
+  const viewCount = viewCountOf(file);
   return {
     ItemId: file._id,
     _id: file._id,
     FileName: file.FileName,
     FileSize: file.FileSize,
     IdsAllowedToRead: file.IdsAllowedToRead || [],
+    ViewLimit: viewLimit,
+    ViewCount: viewCount,
+    ViewsRemaining: viewLimit === null ? null : Math.max(0, viewLimit - viewCount),
+    LastViewedAt: file.LastViewedAt ?? null,
     createdAt: file.createdAt ?? null,
     updatedAt: file.updatedAt ?? null,
   };
@@ -260,8 +279,72 @@ storageRouter.get("/getFile/:fileId", featureMap("storage/getfile"), async (req:
   if (!diskPath || !existsSync(diskPath) || !(await stat(diskPath)).isFile()) {
     return res.status(404).json({ message: "File not found on server" });
   }
+  // View-limit enforcement (2026-12-31): a customer download consumes one
+  // view, claimed atomically so parallel requests cannot pass the limit.
+  // Admin downloads never count. The disk check above runs first, so a
+  // missing file never consumes a view. Unlimited (no ViewLimit) still
+  // counts, so the admin can see usage before setting a limit.
+  if (!isAdmin(req)) {
+    const limit = viewLimitOf(file);
+    const filter: any = { _id: file._id, IdsAllowedToRead: req.auth!.UserId };
+    if (limit !== null) {
+      filter.$expr = { $lt: [{ $ifNull: ["$ViewCount", 0] }, limit] };
+    }
+    const claimed = await FileInfo.findOneAndUpdate(
+      filter,
+      { $inc: { ViewCount: 1 }, $set: { LastViewedAt: new Date() } },
+      { new: true },
+    ).lean<any>();
+    if (!claimed) {
+      return res.status(403).json({
+        message:
+          "You have reached the view limit for this document. Please contact your Cranfield administrator.",
+        ViewLimit: limit,
+        ViewCount: viewCountOf(file),
+        ViewsRemaining: 0,
+      });
+    }
+    const remaining =
+      limit === null ? null : Math.max(0, limit - viewCountOf(claimed));
+    res.setHeader("X-Views-Remaining", remaining === null ? "unlimited" : String(remaining));
+  }
   res.setHeader("X-Content-Type-Options", "nosniff");
   return res.download(diskPath, safeOriginalName(file.FileName));
+});
+
+// PATCH /storage/:fileId/view-limit — admin only (2026-12-31).
+// Body: { viewLimit: number | null, resetCount?: boolean }
+// viewLimit null (or omitted with resetCount) = unlimited. Setting a
+// limit never touches the stored file or any other field; resetCount
+// zeroes ViewCount so the customer gets a fresh allowance.
+storageRouter.patch("/:fileId/view-limit", featureMap("storage/viewlimit"), async (req: Request, res: Response) => {
+  if (!isAdmin(req)) return res.status(403).json({ message: "Forbidden" });
+  const hasLimit = Object.prototype.hasOwnProperty.call(req.body || {}, "viewLimit");
+  const resetCount = req.body?.resetCount === true;
+  if (!hasLimit && !resetCount) {
+    return res.status(400).json({ message: "Provide viewLimit (number or null) and/or resetCount" });
+  }
+  let viewLimit: number | null = null;
+  if (hasLimit && req.body.viewLimit !== null) {
+    const raw = req.body.viewLimit;
+    if (typeof raw !== "number" || !Number.isInteger(raw) || raw < 0 || raw > 100000) {
+      return res.status(400).json({ message: "viewLimit must be a whole number between 0 and 100000, or null for unlimited" });
+    }
+    viewLimit = raw;
+  }
+  const set: any = {};
+  if (hasLimit) set.ViewLimit = viewLimit;
+  if (resetCount) {
+    set.ViewCount = 0;
+    set.LastViewedAt = null;
+  }
+  const updated: any = await FileInfo.findOneAndUpdate(
+    { _id: String(req.params.fileId) },
+    { $set: set },
+    { new: true },
+  ).lean();
+  if (!updated) return res.status(404).json({ message: "File not found" });
+  return res.json({ IsSuccess: true, Data: (await withOwnerNames([updated]))[0] });
 });
 
 async function deleteFile(req: Request, res: Response) {

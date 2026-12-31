@@ -56,6 +56,11 @@ export interface FileRecord {
   FileName: string;
   FileSize: number;
   IdsAllowedToRead: string[];
+  /** Admin-set customer view limit; null/absent = unlimited (2026-12-31). */
+  ViewLimit?: number | null;
+  ViewCount?: number;
+  ViewsRemaining?: number | null;
+  LastViewedAt?: string | null;
   Owners?: { ItemId: string; DisplayName?: string; Email?: string }[];
   createdAt?: string | null;
 }

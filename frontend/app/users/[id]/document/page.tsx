@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import { cn } from "@/lib/cn";
+import { getUser } from "@/lib/auth";
 import {
   apiFetch,
   downloadFile,
@@ -73,6 +74,12 @@ export default function UserDocumentsPage() {
   const [busy, setBusy] = useState(false);
   const [downloadingId, setDownloadingId] = useState("");
   const [pendingDelete, setPendingDelete] = useState<FileRecord | null>(null);
+  // Document view limit (2026-12-31): admin sets how many times the
+  // customer may view/download each document; null = unlimited.
+  const [isAdmin] = useState(() => (getUser()?.Roles || []).includes("admin"));
+  const [limitDrafts, setLimitDrafts] = useState<Record<string, string>>({});
+  const [savingLimitId, setSavingLimitId] = useState("");
+  const [uploadLimit, setUploadLimit] = useState("");
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -150,6 +157,16 @@ export default function UserDocumentsPage() {
         method: "POST",
         body: form,
       });
+      if (isAdmin && uploadLimit.trim() !== "") {
+        const limit = Number(uploadLimit);
+        if (Number.isInteger(limit) && limit >= 0) {
+          await apiFetch(`/storage/${data.Data.ItemId}/view-limit`, {
+            method: "PATCH",
+            body: JSON.stringify({ viewLimit: limit }),
+          }).catch(() => undefined);
+        }
+        setUploadLimit("");
+      }
       toast("success", `Uploaded ${data.Data.FileName}`);
       pickFile(null);
       if (fileInput.current) fileInput.current.value = "";
@@ -184,10 +201,34 @@ export default function UserDocumentsPage() {
     setDownloadingId(file.ItemId);
     try {
       await downloadFile(file);
+      // Refresh so the remaining-views count updates immediately.
+      load().catch(() => undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Download failed");
     } finally {
       setDownloadingId("");
+    }
+  }
+
+  async function saveLimit(file: FileRecord, viewLimit: number | null, resetCount = false) {
+    setSavingLimitId(file.ItemId);
+    setError("");
+    try {
+      await apiFetch(`/storage/${file.ItemId}/view-limit`, {
+        method: "PATCH",
+        body: JSON.stringify({ viewLimit, resetCount }),
+      });
+      toast(
+        "success",
+        viewLimit === null
+          ? `${file.FileName}: unlimited views`
+          : `${file.FileName}: customer can view ${viewLimit} time${viewLimit === 1 ? "" : "s"}`,
+      );
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save view limit");
+    } finally {
+      setSavingLimitId("");
     }
   }
 
@@ -310,6 +351,26 @@ export default function UserDocumentsPage() {
                 />
               </div>
             </div>
+            {isAdmin && (
+              <label className="block max-w-xs">
+                <span className="mb-1.5 block text-[13px] font-semibold text-navy-900">
+                  Customer view limit (optional)
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  inputMode="numeric"
+                  value={uploadLimit}
+                  onChange={(e) => setUploadLimit(e.target.value)}
+                  placeholder="Leave empty for unlimited"
+                  className="w-full rounded-xl border border-logo-blue-200 bg-white px-3.5 py-2.5 text-sm text-navy-950 outline-none focus:border-logo-blue-500 focus:ring-2 focus:ring-logo-blue-100"
+                />
+                <span className="mt-1 block text-xs text-slate-500">
+                  How many times the customer may view/download this document.
+                </span>
+              </label>
+            )}
             <div className="flex justify-end">
               <Button type="submit" variant="gold" loading={busy} disabled={!selectedFile} size="lg">
                 {!busy && <IconUpload className="h-4.5 w-4.5" />}
@@ -343,11 +404,12 @@ export default function UserDocumentsPage() {
 description="No documents on record. Upload one above."
             />
           ) : (
-            <TableWrap tableClassName="min-w-[340px] lg:min-w-[640px]">
+            <TableWrap tableClassName="min-w-[340px] lg:min-w-[860px]">
               <Thead>
                 <Th>File</Th>
                 <Th className="hidden sm:table-cell">Size</Th>
                 <Th className="hidden lg:table-cell">Uploaded</Th>
+                <Th className="hidden md:table-cell">Customer views</Th>
                 <Th className="text-right">Actions</Th>
               </Thead>
               <tbody>
@@ -367,6 +429,11 @@ description="No documents on record. Upload one above."
                                 ? ` · ${new Date(f.createdAt).toLocaleDateString()}`
                                 : ""}
                             </span>
+                            <span className="block text-xs text-slate-500 md:hidden">
+                              {f.ViewLimit == null
+                                ? "Unlimited views"
+                                : `${f.ViewsRemaining ?? 0} of ${f.ViewLimit} views left`}
+                            </span>
                           </span>
                         </span>
                       </Td>
@@ -382,12 +449,89 @@ description="No documents on record. Upload one above."
                             })
                           : "—"}
                       </Td>
+                      <Td className="hidden md:table-cell">
+                        {isAdmin ? (
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            <input
+                              type="number"
+                              min={0}
+                              step={1}
+                              inputMode="numeric"
+                              aria-label={`View limit for ${f.FileName}`}
+                              placeholder="Unlimited"
+                              value={
+                                limitDrafts[f.ItemId] ??
+                                (f.ViewLimit == null ? "" : String(f.ViewLimit))
+                              }
+                              onChange={(e) =>
+                                setLimitDrafts((d) => ({ ...d, [f.ItemId]: e.target.value }))
+                              }
+                              className="w-24 rounded-lg border border-logo-blue-200 bg-white px-2.5 py-1.5 text-sm text-navy-950 outline-none focus:border-logo-blue-500 focus:ring-2 focus:ring-logo-blue-100"
+                            />
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              loading={savingLimitId === f.ItemId}
+                              onClick={() => {
+                                const raw = (limitDrafts[f.ItemId] ?? "").trim();
+                                if (raw === "") return saveLimit(f, null);
+                                const limit = Number(raw);
+                                if (!Number.isInteger(limit) || limit < 0) {
+                                  setError("View limit must be a whole number (0 or more), or empty for unlimited");
+                                  return;
+                                }
+                                return saveLimit(f, limit);
+                              }}
+                            >
+                              Set
+                            </Button>
+                            {(f.ViewCount ?? 0) > 0 && (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                disabled={savingLimitId === f.ItemId}
+                                onClick={() => saveLimit(f, f.ViewLimit ?? null, true)}
+                                aria-label={`Reset view count for ${f.FileName}`}
+                              >
+                                Reset count
+                              </Button>
+                            )}
+                            <span className="w-full text-xs text-slate-500">
+                              Viewed {f.ViewCount ?? 0} time{(f.ViewCount ?? 0) === 1 ? "" : "s"}
+                              {f.ViewLimit == null
+                                ? " · unlimited"
+                                : ` · ${f.ViewsRemaining ?? 0} left of ${f.ViewLimit}`}
+                            </span>
+                          </span>
+                        ) : f.ViewLimit == null ? (
+                          <span className="inline-flex rounded-full bg-logo-blue-50 px-2.5 py-1 text-xs font-semibold text-logo-blue-700 ring-1 ring-logo-blue-100 ring-inset">
+                            Unlimited views
+                          </span>
+                        ) : (
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset",
+                              (f.ViewsRemaining ?? 0) > 0
+                                ? "bg-logo-blue-50 text-logo-blue-700 ring-logo-blue-100"
+                                : "bg-red-50 text-red-700 ring-red-100",
+                            )}
+                          >
+                            {f.ViewsRemaining ?? 0} of {f.ViewLimit} views left
+                          </span>
+                        )}
+                      </Td>
                       <Td className="text-right">
                         <span className="inline-flex gap-2">
                           <Button
                             variant="secondary"
                             size="sm"
                             loading={downloadingId === f.ItemId}
+                            disabled={!isAdmin && f.ViewLimit != null && (f.ViewsRemaining ?? 0) <= 0}
+                            title={
+                              !isAdmin && f.ViewLimit != null && (f.ViewsRemaining ?? 0) <= 0
+                                ? "View limit reached — contact your Cranfield administrator"
+                                : undefined
+                            }
                             onClick={() => download(f)}
                             aria-label={`Download ${f.FileName}`}
                           >

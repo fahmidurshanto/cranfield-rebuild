@@ -71,6 +71,7 @@ export const FALLBACK_ROLES: Record<string, string[]> = {
   "storage/getfilesbyuser": ["admin", "customer", "appuser"],
   "storage/getfile": ["admin", "customer", "appuser"],
   "storage/deletefile": ["admin", "customer", "appuser"], // own-document delete (2026-12-27)
+  "storage/viewlimit": ["admin"], // admin sets per-document view limit (2026-12-31)
   "business/sendemail": ["admin", "customer", "appuser", "annonymous"],
   // Portal messages (2026-12-30): admin sends/deletes/reads history,
   // the customer reads and dismisses their own (ownership in handler).
