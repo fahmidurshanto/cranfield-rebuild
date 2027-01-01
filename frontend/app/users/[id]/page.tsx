@@ -165,6 +165,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
           const v: string | boolean = (u[key] as string | boolean | null | undefined) ?? "";
           next[key] = v;
         }
+        next.CustomerUserId = u.CustomerUserId ?? "";
         next.Active = Boolean(u.Active);
         setForm(next);
         setTrustFields(trustFieldsFromUser(u));
@@ -203,6 +204,9 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
         // are not sent here — Financial summary below is their only
         // home, and stored legacy membership amounts stay untouched.
         payload.TrustComplianceList = serializeDynamicFields(cleanedTrust);
+        // Admin-assigned User ID: only an admin sends it, so a customer
+        // save never carries (or can change) their own User ID.
+        payload.CustomerUserId = form.CustomerUserId ?? "";
         payload.Active = Boolean(form.Active);
       }
       // Admin reset only. A customer changes their own password in the
@@ -348,7 +352,14 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                     {displayName}
                   </h2>
                   <p className="mt-0.5 truncate text-sm text-slate-500">
-                    {[user.Email, user.Phone, user.NameOfCompany].filter(Boolean).join(" · ") || "—"}
+                    {[
+                      user.CustomerUserId ? `User ID: ${user.CustomerUserId}` : "",
+                      user.Email,
+                      user.Phone,
+                      user.NameOfCompany,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <StatusBadge active={user.Active} />
@@ -405,6 +416,40 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                       />
                     </Field>
                   ))}
+                  {isAdmin ? (
+                    <Field
+                      label="User ID"
+                      htmlFor="f-CustomerUserId"
+                      hint="Optional, but must be unique — no spaces. Only administrators can change it."
+                      className="rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-sm transition-all duration-200 hover:border-logo-blue-300 hover:bg-logo-blue-50/70 [&>label]:text-[11px] [&>label]:font-bold [&>label]:tracking-[0.12em] [&>label]:text-logo-blue-700 [&>label]:uppercase"
+                    >
+                      <Input
+                        id="f-CustomerUserId"
+                        type="text"
+                        autoComplete="off"
+                        value={String(form.CustomerUserId ?? "")}
+                        onChange={(e) =>
+                          setForm({ ...form, CustomerUserId: e.target.value })
+                        }
+                      />
+                    </Field>
+                  ) : (
+                    user.CustomerUserId && (
+                      <Field
+                        label="User ID"
+                        htmlFor="f-CustomerUserId"
+                        className="rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-sm transition-all duration-200 hover:border-logo-blue-300 hover:bg-logo-blue-50/70 [&>label]:text-[11px] [&>label]:font-bold [&>label]:tracking-[0.12em] [&>label]:text-logo-blue-700 [&>label]:uppercase"
+                      >
+                        <Input
+                          id="f-CustomerUserId"
+                          type="text"
+                          value={user.CustomerUserId}
+                          readOnly
+                          aria-readonly="true"
+                        />
+                      </Field>
+                    )
+                  )}
                   {isAdmin && (
                     <>
                       <Field

@@ -30,6 +30,8 @@ export interface UserRecord {
   FirstName?: string | null;
   LastName?: string | null;
   DisplayName?: string | null;
+  // Admin-assigned User ID (2027-01-01); absent on older records.
+  CustomerUserId?: string | null;
   Email?: string | null;
   Phone?: string | null;
   DateOfBirth?: string | null;

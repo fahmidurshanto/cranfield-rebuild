@@ -51,6 +51,11 @@ const userSchema = new Schema(
     FirstName: String,
     LastName: String,
     DisplayName: String,
+    // Additive (2027-01-01, Saad vai): admin-assigned User ID set at
+    // customer creation. Named CustomerUserId so it never clashes with
+    // the token claim UserId (the record _id). Absent on existing
+    // records; login stays email + password.
+    CustomerUserId: String,
     Email: String,
     Phone: String,
     Password: String,

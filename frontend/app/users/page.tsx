@@ -35,6 +35,7 @@ import {
 const emptyForm = {
   FirstName: "",
   LastName: "",
+  CustomerUserId: "",
   Email: "",
   Phone: "",
   NRIC: "",
@@ -46,6 +47,7 @@ const emptyForm = {
 const CREATE_FIELDS = [
   ["FirstName", "First name", "text", true],
   ["LastName", "Last name", "text", true],
+  ["CustomerUserId", "User ID (optional)", "text", false],
   ["Email", "Email", "email", true],
   ["Phone", "Phone", "tel", false],
   ["NRIC", "NRIC", "text", false],
@@ -200,9 +202,10 @@ description="Create the first customer account to get started."
               }
             />
           ) : (
-            <TableWrap tableClassName="min-w-[320px] md:min-w-[640px]">
+            <TableWrap tableClassName="min-w-[320px] md:min-w-[760px]">
               <Thead>
                 <Th>Customer</Th>
+                <Th className="hidden md:table-cell">User ID</Th>
                 <Th className="hidden md:table-cell">Phone</Th>
                 <Th className="hidden lg:table-cell">Company</Th>
                 <Th className="hidden sm:table-cell">Role</Th>
@@ -229,6 +232,9 @@ description="Create the first customer account to get started."
                             </span>
                           </span>
                         </Link>
+                      </Td>
+                      <Td className="hidden font-medium text-slate-700 md:table-cell">
+                        {u.CustomerUserId || "—"}
                       </Td>
                       <Td className="hidden text-slate-600 md:table-cell">{u.Phone || "—"}</Td>
                       <Td className="hidden max-w-48 truncate text-slate-600 lg:table-cell">
@@ -278,7 +284,9 @@ description="Create the first customer account to get started."
                 hint={
                   key === "Password"
                     ? "The customer signs in with this password — share it with them securely."
-                    : undefined
+                    : key === "CustomerUserId"
+                      ? "Optional, but must be unique — no spaces. Sign-in stays email + password."
+                      : undefined
                 }
                 className={key === "Password" ? "sm:col-span-2" : undefined}
               >

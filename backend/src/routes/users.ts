@@ -30,6 +30,8 @@ const CUSTOMER_EDITABLE = [
 // Additional fields only an admin may set (trust/finance data + account state).
 const ADMIN_EDITABLE = [
   ...CUSTOMER_EDITABLE,
+  // Admin-assigned User ID (2027-01-01): admin-only, never customer-editable.
+  "CustomerUserId",
   "CBC", "Finance", "OrientalTravel", "VivaLeConciergeClub", "Nixdax",
   "CapitalGainTax", "Cessation", "StampFees", "AntiMoneyLaundering",
   "Abritration", "SecurityDeposit", "OffStoreFees", "ReleaseForm",
@@ -85,6 +87,7 @@ function listItem(user: any) {
     FirstName: user.FirstName ?? null,
     LastName: user.LastName ?? null,
     DisplayName: user.DisplayName ?? null,
+    CustomerUserId: user.CustomerUserId ?? null,
     Phone: user.Phone ?? null,
     DateOfBirth: user.DateOfBirth ?? null,
     NRIC: user.NRIC ?? null,
@@ -98,6 +101,35 @@ function listItem(user: any) {
 }
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Admin-assigned User ID (2027-01-01, Saad vai: needed at user creation
+// time). Optional so the existing create flow does not break; when set
+// it must be unique across customers, compared case-insensitively after
+// trimming. Stored additively as CustomerUserId — the token claim
+// UserId stays the record _id, and login stays email + password.
+const CUSTOMER_USER_ID_MAX = 64;
+
+function parseCustomerUserId(
+  value: unknown,
+): { value: string } | { error: string } {
+  if (value == null) return { value: "" };
+  if (typeof value !== "string") return { error: "User ID must be text" };
+  const trimmed = value.trim();
+  if (trimmed.length > CUSTOMER_USER_ID_MAX) {
+    return { error: `User ID must be at most ${CUSTOMER_USER_ID_MAX} characters` };
+  }
+  if (/\s/.test(trimmed)) return { error: "User ID cannot contain spaces" };
+  return { value: trimmed };
+}
+
+async function customerUserIdTaken(value: string, excludeId?: string) {
+  if (!value) return false;
+  const query: any = {
+    CustomerUserId: { $regex: `^${escapeRegex(value)}$`, $options: "i" },
+  };
+  if (excludeId) query._id = { $ne: excludeId };
+  return (await User.countDocuments(query)) > 0;
+}
 
 // Phase 3D pagination (lib/pagination.ts): ?page=&limit= (size= still
 // accepted), default limit 20, clamped 1..100. The response keeps the old
@@ -121,6 +153,7 @@ userRouter.get("/get", featureMap("user/get"), async (req: Request, res: Respons
     query.$or = [
       { FirstName: rx }, { LastName: rx }, { DisplayName: rx },
       { Email: rx }, { Phone: rx }, { NameOfCompany: rx },
+      { CustomerUserId: rx },
     ];
   }
   const [users, total, activeCount] = await Promise.all([
@@ -185,6 +218,13 @@ userRouter.post("/createCustomer", featureMap("user/createcustomer"), async (req
   if (await User.countDocuments({ Email })) {
     return res.status(409).json({ message: "Email already exists" });
   }
+  const parsedUserId = parseCustomerUserId(body.CustomerUserId);
+  if ("error" in parsedUserId) {
+    return res.status(400).json({ message: parsedUserId.error });
+  }
+  if (await customerUserIdTaken(parsedUserId.value)) {
+    return res.status(409).json({ message: "User ID already exists" });
+  }
   const plainPassword = typeof body.Password === "string" ? body.Password : "";
   if (plainPassword.length < 8) {
     return res.status(400).json({ message: "Password must be at least 8 characters" });
@@ -199,6 +239,7 @@ userRouter.post("/createCustomer", featureMap("user/createcustomer"), async (req
     FirstName,
     LastName,
     DisplayName: String(body.DisplayName || "").trim() || `${FirstName} ${LastName}`,
+    CustomerUserId: parsedUserId.value,
     Email,
     Password: passwordHash,
     PasswordChangedAt: new Date(),
@@ -496,7 +537,7 @@ async function updateUser(req: Request, res: Response) {
     // Embedded trust lists are admin-only too (old customer view was
     // read-only); reject explicitly instead of silently dropping the edit.
     const escalation = [
-      "Roles", "Active", "Password", ...EMBEDDED_LISTS,
+      "Roles", "Active", "Password", "CustomerUserId", ...EMBEDDED_LISTS,
       ...Object.keys(DYNAMIC_FIELD_LISTS), ...FORBIDDEN,
     ].filter(
       (f) => f in body,
@@ -522,6 +563,16 @@ async function updateUser(req: Request, res: Response) {
       }
       const clash = await User.countDocuments({ Email: value, _id: { $ne: id } });
       if (clash) return res.status(409).json({ message: "Email already exists" });
+    }
+    if (field === "CustomerUserId") {
+      const parsed = parseCustomerUserId(value);
+      if ("error" in parsed) {
+        return res.status(400).json({ message: parsed.error });
+      }
+      if (await customerUserIdTaken(parsed.value, id)) {
+        return res.status(409).json({ message: "User ID already exists" });
+      }
+      value = parsed.value;
     }
     if (field === "DateOfBirth") {
       value = value ? new Date(value) : null;
