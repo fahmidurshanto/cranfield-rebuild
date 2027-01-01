@@ -46,11 +46,8 @@ const CORE_FIELDS = [
   ["DisplayName", "Display name", "text"],
   ["Email", "Email", "email"],
   ["Phone", "Phone", "tel"],
-  ["DateOfBirth", "Date of birth", "date"],
   ["NRIC", "NRIC", "text"],
-  ["NameOfCompany", "Company", "text"],
   ["Address", "Address", "text"],
-  ["Nationality", "Nationality", "text"],
 ] as const;
 
 const TRUST_FIELDS = [
@@ -185,8 +182,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
         setUser(u);
         const next: Record<string, string | boolean> = {};
         for (const [key] of [...CORE_FIELDS, ...TRUST_FIELDS]) {
-          let v: string | boolean = (u[key] as string | boolean | null | undefined) ?? "";
-          if (key === "DateOfBirth" && v) v = String(v).slice(0, 10);
+          const v: string | boolean = (u[key] as string | boolean | null | undefined) ?? "";
           next[key] = v;
         }
         next.Active = Boolean(u.Active);
