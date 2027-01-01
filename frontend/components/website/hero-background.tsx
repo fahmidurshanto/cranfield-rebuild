@@ -67,9 +67,6 @@ export function HeroBackground() {
         className="animate-float-slow absolute top-[86px] right-[15%] hidden h-14 w-14 rounded-full bg-gradient-to-br from-champagne-300 to-gold-600 shadow-[0_18px_36px_rgb(184_147_74/0.35)] lg:block"
         style={{ transform: `translate(${px * 10}px, ${py * 8}px)` }}
       />
-      {/* Red square echoing the heading bar */}
-      <span className="absolute top-[300px] right-[6%] hidden h-4 w-4 bg-red-600 lg:block" />
-
       {/* Ghost initials, outlined only, behind the heading's right side */}
       <span className="absolute top-[120px] right-[3%] hidden font-sans text-[11rem] leading-none font-black tracking-[-0.04em] text-transparent select-none xl:block [-webkit-text-stroke:1.5px_rgb(11_26_43/0.13)]">
         CCTL
