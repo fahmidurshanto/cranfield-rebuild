@@ -8,3 +8,4 @@ uploads/
 .mail-preview/
 *.log
 *.tsbuildinfo
+backups/
