@@ -35,10 +35,8 @@ import {
 const emptyForm = {
   FirstName: "",
   LastName: "",
-  DisplayName: "",
   Email: "",
   Phone: "",
-  NameOfCompany: "",
   NRIC: "",
   Address: "",
   Password: "",
@@ -48,10 +46,8 @@ const emptyForm = {
 const CREATE_FIELDS = [
   ["FirstName", "First name", "text", true],
   ["LastName", "Last name", "text", true],
-  ["DisplayName", "Display name (optional)", "text", false],
   ["Email", "Email", "email", true],
   ["Phone", "Phone", "tel", false],
-  ["NameOfCompany", "Company", "text", false],
   ["NRIC", "NRIC", "text", false],
   ["Address", "Address", "text", false],
   ["Password", "Password (min 8)", "password", true],
@@ -122,7 +118,6 @@ export default function UsersPage() {
     setFormError("");
     try {
       const payload: Record<string, unknown> = { ...form };
-      if (!payload.DisplayName) delete payload.DisplayName;
       const data = await apiFetch<ApiEnvelope<UserRecord>>("/user/createCustomer", {
         method: "POST",
         body: payload,
