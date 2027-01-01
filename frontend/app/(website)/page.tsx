@@ -12,8 +12,8 @@ import {
   SITE,
 } from "@/lib/website-content";
 import { Reveal } from "@/components/website/reveal";
-import { HeroVariants } from "@/components/website/hero-variants";
-import { HeroHeadingVariants } from "@/components/website/hero-heading-variants";
+import { HeroBackground } from "@/components/website/hero-background";
+import { HeroHeading } from "@/components/website/hero-heading";
 
 export const metadata: Metadata = {
   title: { absolute: SITE.name },
@@ -36,12 +36,12 @@ export default function HomePage() {
     <>
       {/* Hero — light vibrant editorial: centred type + image collage */}
       <section className="relative overflow-hidden bg-ivory">
-        <HeroVariants />
+        <HeroBackground />
         <div className="relative mx-auto max-w-7xl px-6 pt-36 sm:pt-40 lg:px-8">
-          <div className="mx-auto max-w-4xl text-center">
-            <HeroHeadingVariants kicker={HOME.heroKicker} />
-            <p className="animate-fade-up mx-auto mt-7 max-w-2xl text-[17px] leading-[1.8] text-slate-600" style={{animationDelay:"220ms"}}>{HOME.aboutLead}</p>
-            <div className="animate-fade-up mt-10 flex flex-wrap justify-center gap-3" style={{animationDelay:"320ms"}}>
+          <div className="max-w-4xl text-left">
+            <HeroHeading kicker={HOME.heroKicker} />
+            <p className="animate-fade-up mt-7 max-w-2xl text-[17px] leading-[1.8] text-slate-600" style={{animationDelay:"220ms"}}>{HOME.aboutLead}</p>
+            <div className="animate-fade-up mt-10 flex flex-wrap justify-start gap-3" style={{animationDelay:"320ms"}}>
               <Link href="/overview" className="btn-gold rounded-full px-9 py-4 font-bold text-navy-950">Discover CCTL</Link>
               <Link href="/contact" className="rounded-full border border-navy-200 bg-white/80 px-9 py-4 font-bold text-navy-950 backdrop-blur transition-all hover:-translate-y-0.5 hover:border-champagne-400 hover:shadow-lift">Contact Us</Link>
             </div>
