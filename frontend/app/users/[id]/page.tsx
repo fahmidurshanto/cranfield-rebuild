@@ -4,9 +4,8 @@ import { Suspense, use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import AdminPortalMessages from "@/components/portal-messages/AdminPortalMessages";
-import TrustFinanceFields, {
-  DEFAULT_MEMBERSHIP_FIELDS,
-  membershipFieldsFromUser,
+import TrustComplianceFields, {
+  financialSummaryRowsFromUser,
   serializeDynamicFields,
   trustFieldsFromUser,
   type DynamicFieldRow,
@@ -91,55 +90,6 @@ const LISTS = [
 ] as const;
 
 
-// The Membership finance card above already shows Finance total + Oriental
-// travel / Viva Le Concierge Club / Nixdax breakdown from the trust fields.
-// For many records FinancialSummaryList holds exactly those same amounts
-// (plus an accumulated-total row), so showing both reads as a double show
-// (Saad vai feedback 2026-12-31). Customer view hides the embedded list
-// only when every row duplicates the membership card; any extra or
-// different entry keeps the list visible, and admin always keeps it so
-// both stored sources stay editable. Data and save flow are unchanged.
-function financialSummaryDuplicatesMembership(
-  user: UserRecord | null,
-  membershipFields: DynamicFieldRow[],
-): boolean {
-  const rows = user?.FinancialSummaryList ?? [];
-  if (!user || rows.length === 0) return true;
-  const amountOf = (v: unknown): number | null => {
-    const n = Number(String(v ?? "").replace(/[^0-9.\-]/g, ""));
-    return Number.isFinite(n) && String(v ?? "").trim() ? n : null;
-  };
-  const membershipAmounts = [
-    amountOf(user.Finance),
-    ...membershipFields.map((row) => amountOf(row.value)),
-  ].filter((n): n is number => n !== null);
-  const legacyLabels = new Map<string, string>(
-    DEFAULT_MEMBERSHIP_FIELDS.map(([key, label]) => [key, label.toLowerCase()]),
-  );
-  const knownNames = [
-    ...membershipFields.map((row) => row.label.trim().toLowerCase()),
-    ...membershipFields
-      .map((row) => (row.legacyKey ? legacyLabels.get(row.legacyKey) : undefined))
-      .filter((label): label is string => Boolean(label)),
-    "total",
-    "disbursement",
-    "finance",
-  ].filter(Boolean);
-  return rows.every((row) => {
-    const name = String(row.FieldName ?? "").toLowerCase();
-    const knownName = knownNames.some(
-      (known) => name.includes(known) || known.includes(name),
-    );
-    const amount = amountOf(row.FieldAmount);
-    // Card falls back to these rows when trust fields are empty, so known
-    // membership rows are duplicates either way; extra rows stay visible.
-    return (
-      knownName &&
-      amount !== null &&
-      (membershipAmounts.length === 0 || membershipAmounts.includes(amount))
-    );
-  });
-}
 
 // Blank added rows are dropped on save; a value without a field name, or
 // two fields with the same name in one section, is an error the admin
@@ -184,7 +134,6 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
   const { toast } = useToast();
   const [user, setUser] = useState<UserRecord | null>(null);
   const [form, setForm] = useState<Record<string, string | boolean>>({});
-  const [membershipFields, setMembershipFields] = useState<DynamicFieldRow[]>([]);
   const [trustFields, setTrustFields] = useState<DynamicFieldRow[]>([]);
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(true);
@@ -205,10 +154,8 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
           const v: string | boolean = (u[key] as string | boolean | null | undefined) ?? "";
           next[key] = v;
         }
-        next.Finance = u.Finance == null ? "" : String(u.Finance);
         next.Active = Boolean(u.Active);
         setForm(next);
-        setMembershipFields(membershipFieldsFromUser(u));
         setTrustFields(trustFieldsFromUser(u));
       })
       .catch((err) => {
@@ -224,20 +171,13 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    let cleanedMembership = membershipFields;
     let cleanedTrust = trustFields;
     if (isAdmin) {
-      const membership = cleanDynamicRows(membershipFields, "Membership finance");
-      if ("error" in membership) {
-        setError(membership.error);
-        return;
-      }
       const trust = cleanDynamicRows(trustFields, "Trust & compliance");
       if ("error" in trust) {
         setError(trust.error);
         return;
       }
-      cleanedMembership = membership.rows;
       cleanedTrust = trust.rows;
     }
     setBusy(true);
@@ -246,11 +186,11 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
       const payload: Record<string, unknown> = { ItemId: id };
       for (const [key] of CORE_FIELDS) payload[key] = form[key] ?? "";
       if (isAdmin) {
-        payload.Finance = form.Finance === "" ? null : Number(form.Finance);
-        // The complete field set for each section: fields the admin
-        // removed are absent here, added fields are new rows. The
-        // backend keeps the legacy fixed fields in sync from these.
-        payload.MembershipFinanceList = serializeDynamicFields(cleanedMembership);
+        // The complete trust field set: fields the admin removed are
+        // absent here, added fields are new rows. The backend keeps
+        // the legacy fixed fields in sync from these. Finance amounts
+        // are not sent here — Financial summary below is their only
+        // home, and stored legacy membership amounts stay untouched.
         payload.TrustComplianceList = serializeDynamicFields(cleanedTrust);
         payload.Active = Boolean(form.Active);
       }
@@ -261,7 +201,6 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
       });
       setUser(data.Data);
       if (isAdmin) {
-        setMembershipFields(membershipFieldsFromUser(data.Data));
         setTrustFields(trustFieldsFromUser(data.Data));
       }
       setPassword("");
@@ -447,7 +386,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
 
               <Card>
                 <CardHeader
-                  title="Trust & finance fields"
+                  title="Trust & compliance status"
                   description={
                     isAdmin
                       ? "Managed by Cranfield administrators"
@@ -459,15 +398,9 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                     </span>
                   }
                 />
-                <TrustFinanceFields
-                  financeTotal={String(form.Finance ?? "")}
-                  onFinanceTotalChange={(value) => setForm({ ...form, Finance: value })}
-                  membershipFields={membershipFields}
-                  onMembershipFieldsChange={setMembershipFields}
+                <TrustComplianceFields
                   trustFields={trustFields}
                   onTrustFieldsChange={setTrustFields}
-                  financialSummary={user?.FinancialSummaryList}
-                  hasStoredMembershipFields={Array.isArray(user?.MembershipFinanceList)}
                   isAdmin={isAdmin}
                 />
               </Card>
@@ -491,12 +424,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
             )}
 
             <div data-embedded-lists className="grid items-start gap-4 lg:grid-cols-2">
-              {LISTS.filter(
-                (list) =>
-                  isAdmin ||
-                  list.key !== "FinancialSummaryList" ||
-                  !financialSummaryDuplicatesMembership(user, membershipFields),
-              ).map((list) => (
+              {LISTS.map((list) => (
                 <EmbeddedListEditor
                   key={`${id}-${list.key}`}
                   title={list.title}
@@ -518,7 +446,14 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                       ? list.description
                       : "Managed by your Cranfield administrator — read only for you"
                   }
-                  items={user[list.key] as PropertyItem[] | undefined}
+                  items={
+                    list.key === "FinancialSummaryList"
+                      ? // Single finance-amounts place (old-portal style);
+                        // legacy-only membership amounts surface here as
+                        // rows instead of a duplicate Membership block.
+                        financialSummaryRowsFromUser(user)
+                      : (user[list.key] as PropertyItem[] | undefined)
+                  }
                   editable={isAdmin}
                   onSave={(rows) => saveEmbedded(list.key, list.title, rows)}
                 />

@@ -11,17 +11,20 @@ import {
   Input,
 } from "@/components/ui";
 
-// Saad vai portal requirement (2026-12-31): amounts group as Finance total
-// + breakdown, status fields group separately as gradient badges. Then
-// (2027-01-01) the field sets became per-customer dynamic: an admin can
-// add/remove Membership finance breakdown fields and Trust & compliance
-// fields because a new customer's membership and trust items can differ
-// from the old fixed set. The old fixed fields are the defaults for every
-// record without a stored list; a stored list (even empty) is that
-// customer's exact set. Rows that came from a fixed field keep its key as
-// legacyKey so the backend keeps the legacy value in sync. Finance (the
-// total) stays a fixed field. Customer view is read-only cards, never a
-// disabled form; admin edits field name + value per row.
+// Trust & compliance status fields (dynamic per customer since
+// 2027-01-01): an admin can add/remove fields because a new customer's
+// trust items can differ from the old fixed set. The old fixed fields are
+// the defaults for every record without a stored list; a stored list
+// (even empty) is that customer's exact set. Rows that came from a fixed
+// field keep its key as legacyKey so the backend keeps the legacy value
+// in sync. Customer view is read-only, never a disabled form; admin edits
+// field name + status per row.
+//
+// Finance amounts live ONLY in Financial summary (old-portal style,
+// Fahmidur's decision 2027-01-01) — the duplicate Membership finance
+// block was removed. Stored legacy membership amounts are not deleted;
+// financialSummaryRowsFromUser below surfaces any that Financial summary
+// does not already hold, so no amount becomes invisible.
 
 export type DynamicFieldRow = {
   key: string;
@@ -46,9 +49,10 @@ type UserLike = Record<string, unknown> & {
   MembershipFinanceList?: StoredDynamicField[];
   TrustComplianceList?: StoredDynamicField[];
   FinancialSummaryList?: FinancialSummaryRow[];
+  Finance?: string | number | null;
 };
 
-export const DEFAULT_MEMBERSHIP_FIELDS = [
+const DEFAULT_MEMBERSHIP_FIELDS = [
   ["OrientalTravel", "Oriental travel"],
   ["VivaLeConciergeClub", "Viva Le Concierge Club"],
   ["Nixdax", "Nixdax"],
@@ -75,36 +79,6 @@ function stringValue(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-// Many records hold the membership amounts only in FinancialSummaryList
-// (Oriental / Viva / Nixdorf rows + Accumulated Total) while the trust
-// fields are empty — the card then showed dashes. Default rows fall back
-// to those amounts so the admin sees (and can edit) what the customer
-// sees, and saving keeps the amount instead of dropping it.
-function summaryAmount(
-  rows: FinancialSummaryRow[] | undefined,
-  match: (name: string) => boolean,
-): string {
-  for (const row of rows ?? []) {
-    const name = String(row.FieldName ?? "").toLowerCase();
-    if (!match(name)) continue;
-    const amount = stringValue(row.FieldAmount);
-    if (amount) return amount;
-  }
-  return "";
-}
-
-function summaryFallback(
-  legacyKey: string,
-  rows: FinancialSummaryRow[] | undefined,
-): string {
-  if (legacyKey === "OrientalTravel")
-    return summaryAmount(rows, (n) => n.includes("oriental"));
-  if (legacyKey === "VivaLeConciergeClub")
-    return summaryAmount(rows, (n) => n.includes("viva"));
-  if (legacyKey === "Nixdax") return summaryAmount(rows, (n) => n.includes("nix"));
-  return "";
-}
-
 function storedRows(list: StoredDynamicField[]): DynamicFieldRow[] {
   return list.map((row, index) => ({
     key: row._id ? String(row._id) : `stored-${index}`,
@@ -114,18 +88,127 @@ function storedRows(list: StoredDynamicField[]): DynamicFieldRow[] {
   }));
 }
 
-export function membershipFieldsFromUser(user: UserLike): DynamicFieldRow[] {
-  if (Array.isArray(user.MembershipFinanceList)) {
-    return storedRows(user.MembershipFinanceList);
-  }
-  return DEFAULT_MEMBERSHIP_FIELDS.map(([legacyKey, label]) => ({
-    key: legacyKey,
-    label,
-    value:
-      stringValue(user[legacyKey]) ||
-      summaryFallback(legacyKey, user.FinancialSummaryList),
-    legacyKey,
+function normalizeName(value: unknown): string {
+  return String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export type FinancialSummaryDisplayRow = {
+  FieldName: string;
+  FieldAmount: string;
+  [key: string]: unknown;
+};
+
+/**
+ * Financial summary is the single place finance amounts show (old-portal
+ * style). Most records already hold every amount in FinancialSummaryList;
+ * a few hold amounts only in the legacy membership fields
+ * (Finance / OrientalTravel / VivaLeConciergeClub / Nixdax) or in a
+ * stored MembershipFinanceList from the short-lived dynamic-fields step.
+ * Those legacy-only amounts are appended here as summary rows so removing
+ * the Membership finance block cannot hide money. A legacy amount is
+ * skipped when Financial summary already has a corresponding row (same
+ * LegacyKey marker, or a matching field name), so nothing shows twice.
+ * Read-only: nothing is written until an admin saves the summary list,
+ * at which point appended rows persist as ordinary summary rows (their
+ * LegacyKey marker travels with the row, so a rename cannot resurrect
+ * the legacy amount as a duplicate). Stored legacy fields themselves
+ * are never deleted or rewritten by this display merge.
+ */
+export function financialSummaryRowsFromUser(
+  user: UserLike,
+): FinancialSummaryDisplayRow[] {
+  const summary = (user.FinancialSummaryList ?? []).map((row) => ({
+    ...row,
+    FieldName: String(row.FieldName ?? ""),
+    FieldAmount: stringValue(row.FieldAmount),
   }));
+  const summaryNames = summary.map((row) => normalizeName(row.FieldName));
+  const summaryLegacyKeys = new Set(
+    summary
+      .map((row) => String((row as Record<string, unknown>).LegacyKey ?? ""))
+      .filter(Boolean),
+  );
+
+  type Candidate = {
+    label: string;
+    amount: string;
+    marker: string;
+    tokens: string[];
+  };
+  const breakdown: Candidate[] = [];
+  if (Array.isArray(user.MembershipFinanceList)) {
+    // Stored set is that customer's exact breakdown (even when empty:
+    // fields the admin removed stay removed). Custom rows exist only
+    // here, so they must surface in Financial summary.
+    for (const row of storedRows(user.MembershipFinanceList)) {
+      const amount = row.value.trim();
+      if (!amount) continue;
+      const legacyLabel = DEFAULT_MEMBERSHIP_FIELDS.find(
+        ([key]) => key === row.legacyKey,
+      )?.[1];
+      const label = row.label.trim() || legacyLabel || "Membership finance";
+      breakdown.push({
+        label,
+        amount,
+        marker: row.legacyKey ?? `MembershipFinanceList:${normalizeName(label)}`,
+        tokens:
+          row.legacyKey === "OrientalTravel"
+            ? ["oriental"]
+            : row.legacyKey === "VivaLeConciergeClub"
+              ? ["viva"]
+              : row.legacyKey === "Nixdax"
+                ? ["nix"]
+                : [normalizeName(label)],
+      });
+    }
+  } else {
+    for (const [legacyKey, label] of DEFAULT_MEMBERSHIP_FIELDS) {
+      const amount = stringValue(user[legacyKey]);
+      if (!amount) continue;
+      breakdown.push({
+        label,
+        amount,
+        marker: legacyKey,
+        tokens:
+          legacyKey === "OrientalTravel"
+            ? ["oriental"]
+            : legacyKey === "VivaLeConciergeClub"
+              ? ["viva"]
+              : ["nix"],
+      });
+    }
+  }
+
+  const candidates = [...breakdown];
+  const financeTotalAmount = stringValue(user.Finance);
+  if (financeTotalAmount) {
+    candidates.push({
+      label: "Finance (total)",
+      amount: financeTotalAmount,
+      marker: "Finance",
+      tokens: ["total", "disbursement"],
+    });
+  }
+
+  const appended: FinancialSummaryDisplayRow[] = [];
+  for (const candidate of candidates) {
+    if (summaryLegacyKeys.has(candidate.marker)) continue;
+    const label = normalizeName(candidate.label);
+    const alreadyShown = summaryNames.some(
+      (name) =>
+        name === label ||
+        candidate.tokens.some(
+          (token) => token.length >= 3 && name.includes(token),
+        ),
+    );
+    if (alreadyShown) continue;
+    appended.push({
+      FieldName: candidate.label,
+      FieldAmount: candidate.amount,
+      LegacyKey: candidate.marker,
+    });
+  }
+  return [...summary, ...appended];
 }
 
 export function trustFieldsFromUser(user: UserLike): DynamicFieldRow[] {
@@ -154,16 +237,6 @@ function newFieldRow(): DynamicFieldRow {
     label: "",
     value: "",
   };
-}
-
-/** Comma-format a stored amount for display; never invent a currency. */
-function formatAmount(raw: string): string {
-  if (!raw) return "—";
-  const numeric = Number(raw.replace(/[,\s]/g, ""));
-  if (!Number.isFinite(numeric)) return raw;
-  return new Intl.NumberFormat("en-GB", {
-    maximumFractionDigits: 2,
-  }).format(numeric);
 }
 
 type StatusTone = "completed" | "partial" | "advised" | "other";
@@ -247,7 +320,7 @@ function AddFieldButton({ onClick, label }: { onClick: () => void; label: string
   );
 }
 
-// Admin row editor shared by both sections: field name + value per row,
+// Admin row editor: field name + status per row,
 // remove per row. Adding/removing only changes local state until the
 // profile Save changes button stores the whole set for this customer.
 function DynamicFieldEditor({
@@ -329,103 +402,23 @@ function DynamicFieldEditor({
   );
 }
 
-export default function TrustFinanceFields({
-  financeTotal,
-  onFinanceTotalChange,
-  membershipFields,
-  onMembershipFieldsChange,
+export default function TrustComplianceFields({
   trustFields,
   onTrustFieldsChange,
   isAdmin,
-  financialSummary,
-  hasStoredMembershipFields,
 }: {
-  financeTotal: string;
-  onFinanceTotalChange: (value: string) => void;
-  membershipFields: DynamicFieldRow[];
-  onMembershipFieldsChange: (rows: DynamicFieldRow[]) => void;
   trustFields: DynamicFieldRow[];
   onTrustFieldsChange: (rows: DynamicFieldRow[]) => void;
   isAdmin: boolean;
-  financialSummary?: FinancialSummaryRow[];
-  hasStoredMembershipFields: boolean;
 }) {
-  // Customer total: the stored Finance value, else (only while the old
-  // fixed fields are still the defaults) the FinancialSummaryList total
-  // row, else the sum of the breakdown rows shown beside it.
-  let displayTotal = financeTotal.trim();
-  if (!displayTotal && !hasStoredMembershipFields) {
-    displayTotal = summaryAmount(
-      financialSummary,
-      (n) => n.includes("total") || n.includes("disbursement") || n.includes("finance"),
-    );
-  }
-  if (!displayTotal) {
-    const parts = membershipFields
-      .map((row) => Number(row.value.replace(/[,\s]/g, "")))
-      .filter((n) => Number.isFinite(n) && n !== 0);
-    if (parts.length) displayTotal = String(parts.reduce((a, b) => a + b, 0));
-  }
-
   const visibleTrustFields = trustFields.filter((row) => row.value.trim());
 
   if (!isAdmin) {
-    // Customer: read-only card presentation (total card, breakdown rows
-    // and status list), no disabled inputs, no empty status boxes. Only
-    // the fields the admin kept for this customer are shown.
+    // Customer: read-only status list, no disabled inputs, no empty
+    // status boxes. Only the fields the admin kept for this customer
+    // are shown. Finance amounts are in Financial summary below.
     return (
       <div className="space-y-7 px-5 py-6 sm:px-6">
-        <section aria-label="Membership finance">
-          <SectionHeading
-            title="Membership finance"
-            description="Your finance total and how it is made up"
-          />
-          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-logo-blue-700 via-logo-blue-900 to-navy-950 px-6 py-6 shadow-card ring-1 ring-logo-blue-400/50 ring-inset">
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-logo-blue-400 via-gold-400 to-logo-blue-400"
-              />
-              <p className="text-[11px] font-bold tracking-[0.18em] text-gold-300 uppercase">
-                Finance total
-              </p>
-              <p className="mt-3 bg-gradient-to-r from-gold-200 via-gold-300 to-gold-500 bg-clip-text font-display text-5xl font-extrabold tracking-tight text-transparent tabular-nums drop-shadow-[0_2px_18px_rgb(212_175_55/0.35)] sm:text-6xl">
-                {formatAmount(displayTotal)}
-              </p>
-              <p className="mt-2 text-[13px] text-navy-100/80">
-                Combined total of the memberships listed beside it.
-              </p>
-            </div>
-            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
-              {membershipFields.length > 0 ? (
-                membershipFields.map((row) => (
-                  <div
-                    key={row.key}
-                    className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 transition-colors last:border-0 hover:bg-logo-blue-50/80"
-                  >
-                    <span className="flex min-w-0 items-center gap-3">
-                      <span
-                        aria-hidden="true"
-                        className="h-8 w-1 shrink-0 rounded-full bg-gradient-to-b from-logo-blue-400 via-logo-blue-600 to-gold-500"
-                      />
-                      <span className="truncate text-sm font-semibold text-navy-950">
-                        {row.label}
-                      </span>
-                    </span>
-                    <span className="text-[15px] font-bold text-navy-950 tabular-nums">
-                      {formatAmount(row.value.trim())}
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <p className="px-5 py-6 text-center text-sm text-slate-500">
-                  No membership breakdown has been recorded yet.
-                </p>
-              )}
-            </div>
-          </div>
-        </section>
-
         <section aria-label="Trust and compliance status">
           <SectionHeading
             title="Trust & compliance status"
@@ -462,49 +455,12 @@ export default function TrustFinanceFields({
     );
   }
 
-  // Admin: Finance total stays fixed; both field sets below are this
-  // customer's own — add a field, remove a field, or rename one, then
-  // Save changes stores the set. Status text is stored exactly as typed;
-  // the badge under each status previews how the customer sees it.
+  // Admin: this customer's own trust field set — add a field, remove a
+  // field, or rename one, then Save changes stores the set. Status text
+  // is stored exactly as typed; the badge under each status previews how
+  // the customer sees it.
   return (
     <div className="space-y-7 px-5 py-6 sm:px-6">
-      <section aria-label="Membership finance">
-        <SectionHeading
-          title="Membership finance"
-          description="Finance total with this customer's breakdown fields — add or remove fields as needed"
-          action={
-            <AddFieldButton
-              label="Add field"
-              onClick={() =>
-                onMembershipFieldsChange([...membershipFields, newFieldRow()])
-              }
-            />
-          }
-        />
-        <div className="mt-4 max-w-sm">
-          <label
-            htmlFor="f-Finance"
-            className="mb-1.5 block text-[13px] font-semibold text-navy-950"
-          >
-            Finance (total)
-          </label>
-          <Input
-            id="f-Finance"
-            type="number"
-            value={financeTotal}
-            onChange={(e) => onFinanceTotalChange(e.target.value)}
-          />
-        </div>
-        <DynamicFieldEditor
-          rows={membershipFields}
-          onChange={onMembershipFieldsChange}
-          sectionLabel="Membership finance"
-          valueLabel="Amount"
-          valuePlaceholder="Amount"
-          emptyText="No membership finance fields for this customer yet — use Add field to add one."
-        />
-      </section>
-
       <section aria-label="Trust and compliance status">
         <SectionHeading
           title="Trust & compliance status"

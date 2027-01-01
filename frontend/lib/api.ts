@@ -13,7 +13,8 @@ export interface PropertyItem {
   [key: string]: unknown;
 }
 
-// One dynamic Membership finance / Trust & compliance field (2027-01-01).
+// One dynamic Trust & compliance field (2027-01-01); also the stored
+// shape of the short-lived MembershipFinanceList rows.
 // LegacyKey is present only on rows that came from the old fixed fields.
 export interface DynamicFieldItem {
   _id?: string;
@@ -53,8 +54,9 @@ export interface UserRecord {
   OrientalTravel?: string | null;
   VivaLeConciergeClub?: string | null;
   Nixdax?: string | null;
-  // Absent = old fixed fields are the defaults; stored (even empty) =
-  // this customer's exact admin-chosen field set.
+  // Stored legacy membership breakdown (2027-01-01 dynamic-fields step).
+  // No longer edited directly: amounts surface as Financial summary rows
+  // when the summary does not already hold them. Never deleted here.
   MembershipFinanceList?: DynamicFieldItem[];
   TrustComplianceList?: DynamicFieldItem[];
   FinancialSummaryList?: PropertyItem[];
