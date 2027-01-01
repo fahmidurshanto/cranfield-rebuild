@@ -28,6 +28,23 @@ const propertySchema = new Schema(
   { strict: false, autoIndex: false },
 );
 
+// Dynamic Membership finance / Trust & compliance fields (2027-01-01):
+// additive per-customer lists so an admin can add/remove fields when a
+// customer's membership or trust items differ from the old fixed set.
+// Absent list = old fixed fields are the defaults (every existing record);
+// a stored list (even empty) is that customer's exact field set. LegacyKey
+// links a row back to its old fixed field so the legacy value stays in
+// sync; custom rows have no LegacyKey. No default: [] here would hide the
+// old defaults for newly created customers.
+const dynamicFieldSchema = new Schema(
+  {
+    FieldName: { type: String },
+    FieldValue: { type: String },
+    LegacyKey: { type: String },
+  },
+  { strict: false, autoIndex: false },
+);
+
 const userSchema = new Schema(
   {
     ...rootFields,
@@ -61,6 +78,8 @@ const userSchema = new Schema(
     Nationality: String,
     ConveyanceFee: String,
     AuditingReport: String,
+    MembershipFinanceList: { type: [dynamicFieldSchema] },
+    TrustComplianceList: { type: [dynamicFieldSchema] },
     FinancialSummaryList: { type: [propertySchema], default: [] },
     ServiceAnalysisList: { type: [propertySchema], default: [] },
     PrimaryEntityList: { type: [propertySchema], default: [] },

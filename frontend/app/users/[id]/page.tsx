@@ -4,7 +4,13 @@ import { Suspense, use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import AdminPortalMessages from "@/components/portal-messages/AdminPortalMessages";
-import TrustFinanceFields from "@/components/portal/trust-finance-fields";
+import TrustFinanceFields, {
+  DEFAULT_MEMBERSHIP_FIELDS,
+  membershipFieldsFromUser,
+  serializeDynamicFields,
+  trustFieldsFromUser,
+  type DynamicFieldRow,
+} from "@/components/portal/trust-finance-fields";
 import { getUser } from "@/lib/auth";
 import {
   apiFetch,
@@ -50,24 +56,6 @@ const CORE_FIELDS = [
   ["Address", "Address", "text"],
 ] as const;
 
-const TRUST_FIELDS = [
-  ["CBC", "CBC"],
-  ["Finance", "Finance"],
-  ["CapitalGainTax", "Capital gain tax"],
-  ["StampFees", "Stamp fees"],
-  ["AntiMoneyLaundering", "Anti money laundering"],
-  ["Abritration", "Abritration"],
-  ["SecurityDeposit", "Security deposit"],
-  ["OffStoreFees", "Off store fees"],
-  ["ReleaseForm", "Release form"],
-  ["ConveyanceFee", "Conveyance fee"],
-  ["AuditingReport", "Auditing report"],
-  ["Cessation", "Cessation"],
-  ["OrientalTravel", "Oriental travel"],
-  ["VivaLeConciergeClub", "Viva Le Concierge Club"],
-  ["Nixdax", "Nixdax"],
-] as const;
-
 // Embedded Property lists, edited exactly as in the old admin dialogs:
 // finance = name + USD amount, service = name + value, entities = name +
 // active toggle. Admin edits; the customer sees their own lists read-only.
@@ -111,7 +99,10 @@ const LISTS = [
 // only when every row duplicates the membership card; any extra or
 // different entry keeps the list visible, and admin always keeps it so
 // both stored sources stay editable. Data and save flow are unchanged.
-function financialSummaryDuplicatesMembership(user: UserRecord | null): boolean {
+function financialSummaryDuplicatesMembership(
+  user: UserRecord | null,
+  membershipFields: DynamicFieldRow[],
+): boolean {
   const rows = user?.FinancialSummaryList ?? [];
   if (!user || rows.length === 0) return true;
   const amountOf = (v: unknown): number | null => {
@@ -120,19 +111,25 @@ function financialSummaryDuplicatesMembership(user: UserRecord | null): boolean 
   };
   const membershipAmounts = [
     amountOf(user.Finance),
-    amountOf(user.OrientalTravel),
-    amountOf(user.VivaLeConciergeClub),
-    amountOf(user.Nixdax),
+    ...membershipFields.map((row) => amountOf(row.value)),
   ].filter((n): n is number => n !== null);
+  const legacyLabels = new Map<string, string>(
+    DEFAULT_MEMBERSHIP_FIELDS.map(([key, label]) => [key, label.toLowerCase()]),
+  );
+  const knownNames = [
+    ...membershipFields.map((row) => row.label.trim().toLowerCase()),
+    ...membershipFields
+      .map((row) => (row.legacyKey ? legacyLabels.get(row.legacyKey) : undefined))
+      .filter((label): label is string => Boolean(label)),
+    "total",
+    "disbursement",
+    "finance",
+  ].filter(Boolean);
   return rows.every((row) => {
     const name = String(row.FieldName ?? "").toLowerCase();
-    const knownName =
-      name.includes("oriental") ||
-      name.includes("viva") ||
-      name.includes("nix") ||
-      name.includes("total") ||
-      name.includes("disbursement") ||
-      name.includes("finance");
+    const knownName = knownNames.some(
+      (known) => name.includes(known) || known.includes(name),
+    );
     const amount = amountOf(row.FieldAmount);
     // Card falls back to these rows when trust fields are empty, so known
     // membership rows are duplicates either way; extra rows stay visible.
@@ -142,6 +139,27 @@ function financialSummaryDuplicatesMembership(user: UserRecord | null): boolean 
       (membershipAmounts.length === 0 || membershipAmounts.includes(amount))
     );
   });
+}
+
+// Blank added rows are dropped on save; a value without a field name, or
+// two fields with the same name in one section, is an error the admin
+// fixes before anything is stored.
+function cleanDynamicRows(
+  rows: DynamicFieldRow[],
+  section: string,
+): { rows: DynamicFieldRow[] } | { error: string } {
+  const cleaned = rows.filter((row) => row.label.trim() || row.value.trim());
+  const seen = new Set<string>();
+  for (const row of cleaned) {
+    const label = row.label.trim();
+    if (!label) return { error: `Every ${section} field needs a field name.` };
+    const key = label.toLowerCase();
+    if (seen.has(key)) {
+      return { error: `${section} already has a field named "${label}".` };
+    }
+    seen.add(key);
+  }
+  return { rows: cleaned };
 }
 
 function DetailSkeleton() {
@@ -166,6 +184,8 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
   const { toast } = useToast();
   const [user, setUser] = useState<UserRecord | null>(null);
   const [form, setForm] = useState<Record<string, string | boolean>>({});
+  const [membershipFields, setMembershipFields] = useState<DynamicFieldRow[]>([]);
+  const [trustFields, setTrustFields] = useState<DynamicFieldRow[]>([]);
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -181,12 +201,15 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
         const u = data.Data as UserRecord;
         setUser(u);
         const next: Record<string, string | boolean> = {};
-        for (const [key] of [...CORE_FIELDS, ...TRUST_FIELDS]) {
+        for (const [key] of CORE_FIELDS) {
           const v: string | boolean = (u[key] as string | boolean | null | undefined) ?? "";
           next[key] = v;
         }
+        next.Finance = u.Finance == null ? "" : String(u.Finance);
         next.Active = Boolean(u.Active);
         setForm(next);
+        setMembershipFields(membershipFieldsFromUser(u));
+        setTrustFields(trustFieldsFromUser(u));
       })
       .catch((err) => {
         if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load customer");
@@ -201,16 +224,34 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    let cleanedMembership = membershipFields;
+    let cleanedTrust = trustFields;
+    if (isAdmin) {
+      const membership = cleanDynamicRows(membershipFields, "Membership finance");
+      if ("error" in membership) {
+        setError(membership.error);
+        return;
+      }
+      const trust = cleanDynamicRows(trustFields, "Trust & compliance");
+      if ("error" in trust) {
+        setError(trust.error);
+        return;
+      }
+      cleanedMembership = membership.rows;
+      cleanedTrust = trust.rows;
+    }
     setBusy(true);
     setError("");
     try {
       const payload: Record<string, unknown> = { ItemId: id };
       for (const [key] of CORE_FIELDS) payload[key] = form[key] ?? "";
       if (isAdmin) {
-        for (const [key] of TRUST_FIELDS) {
-          payload[key] =
-            key === "Finance" ? (form[key] === "" ? null : Number(form[key])) : (form[key] ?? "");
-        }
+        payload.Finance = form.Finance === "" ? null : Number(form.Finance);
+        // The complete field set for each section: fields the admin
+        // removed are absent here, added fields are new rows. The
+        // backend keeps the legacy fixed fields in sync from these.
+        payload.MembershipFinanceList = serializeDynamicFields(cleanedMembership);
+        payload.TrustComplianceList = serializeDynamicFields(cleanedTrust);
         payload.Active = Boolean(form.Active);
       }
       if (password) payload.Password = password;
@@ -219,6 +260,10 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
         body: payload,
       });
       setUser(data.Data);
+      if (isAdmin) {
+        setMembershipFields(membershipFieldsFromUser(data.Data));
+        setTrustFields(trustFieldsFromUser(data.Data));
+      }
       setPassword("");
       toast("success", "Saved. Embedded and unknown existing fields were preserved.");
     } catch (err) {
@@ -415,10 +460,15 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                   }
                 />
                 <TrustFinanceFields
-                  values={form}
+                  financeTotal={String(form.Finance ?? "")}
+                  onFinanceTotalChange={(value) => setForm({ ...form, Finance: value })}
+                  membershipFields={membershipFields}
+                  onMembershipFieldsChange={setMembershipFields}
+                  trustFields={trustFields}
+                  onTrustFieldsChange={setTrustFields}
                   financialSummary={user?.FinancialSummaryList}
+                  hasStoredMembershipFields={Array.isArray(user?.MembershipFinanceList)}
                   isAdmin={isAdmin}
-                  onChange={(key, value) => setForm({ ...form, [key]: value })}
                 />
               </Card>
 
@@ -445,7 +495,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                 (list) =>
                   isAdmin ||
                   list.key !== "FinancialSummaryList" ||
-                  !financialSummaryDuplicatesMembership(user),
+                  !financialSummaryDuplicatesMembership(user, membershipFields),
               ).map((list) => (
                 <EmbeddedListEditor
                   key={`${id}-${list.key}`}

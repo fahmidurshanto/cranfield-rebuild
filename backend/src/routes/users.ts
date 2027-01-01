@@ -35,12 +35,30 @@ const ADMIN_EDITABLE = [
   "ConveyanceFee", "AuditingReport", "Active", "Roles",
   "FinancialSummaryList", "ServiceAnalysisList",
   "PrimaryEntityList", "ThirdPartyEntityList",
+  "MembershipFinanceList", "TrustComplianceList",
 ] as const;
 
 const EMBEDDED_LISTS = [
   "FinancialSummaryList", "ServiceAnalysisList",
   "PrimaryEntityList", "ThirdPartyEntityList",
 ] as const;
+
+// Dynamic Membership finance / Trust & compliance fields (2027-01-01):
+// per-customer admin-chosen field sets, stored additively. Each list maps
+// to the old fixed fields it replaces; a row carrying one of those keys as
+// LegacyKey keeps that legacy field in sync, and a legacy key with no row
+// left is cleared (the admin removed that field for this customer).
+// Finance (the total) is not a row: it stays the fixed Finance field.
+const DYNAMIC_FIELD_LISTS = {
+  MembershipFinanceList: ["OrientalTravel", "VivaLeConciergeClub", "Nixdax"],
+  TrustComplianceList: [
+    "StampFees", "CapitalGainTax", "AntiMoneyLaundering", "Abritration",
+    "OffStoreFees", "Cessation", "SecurityDeposit", "ReleaseForm",
+    "ConveyanceFee", "AuditingReport", "CBC",
+  ],
+} as const;
+
+type DynamicFieldListName = keyof typeof DYNAMIC_FIELD_LISTS;
 
 // Never accepted from any client body (privilege/legacy internals).
 const FORBIDDEN = [
@@ -304,6 +322,100 @@ function validateEmbeddedList(
   return { rows };
 }
 
+// One dynamic field row: { FieldName, FieldValue, LegacyKey? }. The list
+// sent by the admin is the customer's complete field set for that section
+// (rows absent from it are removed, an empty list removes every field).
+// Unknown keys on a stored row survive an edit, like the embedded lists.
+const MAX_DYNAMIC_FIELDS = 100;
+
+function validateDynamicFieldList(
+  field: DynamicFieldListName,
+  value: unknown,
+  existingRows: unknown,
+): { rows: any[] } | { error: string } {
+  if (!Array.isArray(value)) return { error: `${field} must be a list` };
+  if (value.length > MAX_DYNAMIC_FIELDS) {
+    return { error: `${field} can have at most ${MAX_DYNAMIC_FIELDS} fields` };
+  }
+  const legacyKeys: readonly string[] = DYNAMIC_FIELD_LISTS[field];
+  const existingById = new Map<string, any>();
+  if (Array.isArray(existingRows)) {
+    for (const row of existingRows) {
+      if (row && typeof row === "object" && (row as any)._id != null) {
+        existingById.set(String((row as any)._id), row);
+      }
+    }
+  }
+  const seenIds = new Set<string>();
+  const seenNames = new Set<string>();
+  const seenLegacyKeys = new Set<string>();
+  const rows: any[] = [];
+  for (let i = 0; i < value.length; i++) {
+    const item: any = value[i];
+    const label = `${field} entry ${i + 1}`;
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      return { error: `${label} must be an object` };
+    }
+    for (const key of Object.keys(item)) {
+      if (
+        key === "__proto__" || key === "constructor" || key === "prototype" ||
+        key.startsWith("$") || key.includes(".")
+      ) {
+        return { error: `${label} has an invalid field name: ${key}` };
+      }
+    }
+    if ("_id" in item && item._id != null) {
+      if (typeof item._id !== "string" || !item._id.trim()) {
+        return { error: `${label} _id must be a string` };
+      }
+      if (seenIds.has(item._id)) return { error: `${field} has a duplicate entry id` };
+      seenIds.add(item._id);
+    }
+    if (typeof item.FieldName !== "string" || !item.FieldName.trim()) {
+      return { error: `${label} field name is required` };
+    }
+    const fieldName = item.FieldName.trim();
+    if (fieldName.length > 200) return { error: `${label} field name is too long` };
+    const nameKey = fieldName.toLowerCase();
+    if (seenNames.has(nameKey)) {
+      return { error: `${field} has a duplicate field name: ${fieldName}` };
+    }
+    seenNames.add(nameKey);
+    if (
+      "FieldValue" in item && item.FieldValue != null &&
+      typeof item.FieldValue !== "string" && typeof item.FieldValue !== "number"
+    ) {
+      return { error: `${label} value must be text` };
+    }
+    if (typeof item.FieldValue === "number" && !Number.isFinite(item.FieldValue)) {
+      return { error: `${label} value must be a number` };
+    }
+    const fieldValue =
+      item.FieldValue == null ? "" : String(item.FieldValue).trim();
+    if (fieldValue.length > 500) return { error: `${label} value is too long` };
+    let legacyKey = "";
+    if ("LegacyKey" in item && item.LegacyKey != null && item.LegacyKey !== "") {
+      if (typeof item.LegacyKey !== "string" || !legacyKeys.includes(item.LegacyKey)) {
+        return { error: `${label} has an invalid legacy field: ${String(item.LegacyKey)}` };
+      }
+      legacyKey = item.LegacyKey;
+      if (seenLegacyKeys.has(legacyKey)) {
+        return { error: `${field} has a duplicate legacy field: ${legacyKey}` };
+      }
+      seenLegacyKeys.add(legacyKey);
+    }
+    const stored = item._id != null ? existingById.get(String(item._id)) : undefined;
+    const row: any = { ...(stored || {}), ...item };
+    if (row._id != null && !OBJECT_ID_RE.test(String(row._id))) delete row._id;
+    row.FieldName = fieldName;
+    row.FieldValue = fieldValue;
+    if (legacyKey) row.LegacyKey = legacyKey;
+    else delete row.LegacyKey;
+    rows.push(row);
+  }
+  return { rows };
+}
+
 async function updateUser(req: Request, res: Response) {
   const body = req.body || {};
   const id = String(req.params.id || body.ItemId || body._id || body.id || "");
@@ -316,7 +428,10 @@ async function updateUser(req: Request, res: Response) {
   if (!admin) {
     // Embedded trust lists are admin-only too (old customer view was
     // read-only); reject explicitly instead of silently dropping the edit.
-    const escalation = ["Roles", "Active", ...EMBEDDED_LISTS, ...FORBIDDEN].filter(
+    const escalation = [
+      "Roles", "Active", ...EMBEDDED_LISTS,
+      ...Object.keys(DYNAMIC_FIELD_LISTS), ...FORBIDDEN,
+    ].filter(
       (f) => f in body,
     );
     // _id/ItemId identify the record; they are not escalation by themselves.
@@ -368,7 +483,33 @@ async function updateUser(req: Request, res: Response) {
       }
       value = checked.rows;
     }
+    if (field in DYNAMIC_FIELD_LISTS) {
+      const checked = validateDynamicFieldList(
+        field as DynamicFieldListName,
+        value,
+        existing[field],
+      );
+      if ("error" in checked) {
+        return res.status(400).json({ message: checked.error });
+      }
+      value = checked.rows;
+    }
     updates[field] = value;
+  }
+
+  // A sent dynamic list is the section's complete field set, so it also
+  // decides the legacy fixed fields: a row with a LegacyKey writes its
+  // value there, a legacy key with no row left is cleared. This wins over
+  // any legacy value sent in the same body, keeping both stores in sync.
+  if (admin) {
+    for (const [field, legacyKeys] of Object.entries(DYNAMIC_FIELD_LISTS)) {
+      if (!(field in updates)) continue;
+      const rows: any[] = updates[field];
+      for (const legacyKey of legacyKeys) {
+        const row = rows.find((r) => r.LegacyKey === legacyKey);
+        updates[legacyKey] = row ? row.FieldValue : "";
+      }
+    }
   }
 
   // Password changes only on an explicit non-empty Password field.
