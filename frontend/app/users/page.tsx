@@ -39,6 +39,8 @@ const emptyForm = {
   Email: "",
   Phone: "",
   NameOfCompany: "",
+  NRIC: "",
+  Address: "",
   Password: "",
   Active: true,
 };
@@ -50,6 +52,8 @@ const CREATE_FIELDS = [
   ["Email", "Email", "email", true],
   ["Phone", "Phone", "tel", false],
   ["NameOfCompany", "Company", "text", false],
+  ["NRIC", "NRIC", "text", false],
+  ["Address", "Address", "text", false],
   ["Password", "Password (min 8)", "password", true],
 ] as const;
 
