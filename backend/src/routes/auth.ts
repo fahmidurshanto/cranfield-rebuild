@@ -189,6 +189,7 @@ authRouter.post("/signup", requireUserAuth, requireRole("admin"), signupLimit, a
     Address: fields.Address,
     Nationality: fields.Nationality,
     Password: await bcrypt.hash(password, 10),
+    PasswordChangedAt: new Date(),
     Active: true,
     Roles: ["annonymous", "customer", "appuser"],
     RolesAllowedToRead: ["admin"],

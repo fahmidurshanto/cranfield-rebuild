@@ -41,6 +41,9 @@ export interface UserRecord {
   Nationality?: string | null;
   Active?: boolean | null;
   Roles?: string[];
+  // When the password was last set/changed (2027-01-01); absent on
+  // older records. The password itself is never returned by the API.
+  PasswordChangedAt?: string | null;
   CapitalGainTax?: string | null;
   Cessation?: string | null;
   StampFees?: string | null;

@@ -112,6 +112,12 @@ function cleanDynamicRows(
   return { rows: cleaned };
 }
 
+function formatPasswordChangedAt(value: string | null | undefined): string {
+  if (!value) return "Not recorded";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Not recorded" : date.toLocaleString();
+}
+
 function DetailSkeleton() {
   return (
     <div className="space-y-6" role="status" aria-label="Loading customer">
@@ -136,6 +142,11 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
   const [form, setForm] = useState<Record<string, string | boolean>>({});
   const [trustFields, setTrustFields] = useState<DynamicFieldRow[]>([]);
   const [password, setPassword] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -194,7 +205,9 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
         payload.TrustComplianceList = serializeDynamicFields(cleanedTrust);
         payload.Active = Boolean(form.Active);
       }
-      if (password) payload.Password = password;
+      // Admin reset only. A customer changes their own password in the
+      // Change password section below, which verifies the current one.
+      if (isAdmin && password) payload.Password = password;
       const data = await apiFetch<ApiEnvelope<UserRecord>>("/user/update", {
         method: "POST",
         body: payload,
@@ -210,6 +223,41 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
       toast("error", err instanceof Error ? err.message : "Save failed");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPasswordError("");
+    if (newPassword.length < 8) {
+      setPasswordError("New password must be at least 8 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New password and confirmation do not match.");
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      const data = await apiFetch<ApiEnvelope<UserRecord>>("/user/change-password", {
+        method: "POST",
+        body: {
+          CurrentPassword: currentPassword,
+          NewPassword: newPassword,
+          ConfirmPassword: confirmPassword,
+        },
+      });
+      setUser(data.Data);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      toast("success", "Password changed. Use the new password next time you sign in.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Password change failed";
+      setPasswordError(message);
+      toast("error", message);
+    } finally {
+      setChangingPassword(false);
     }
   }
 
@@ -357,22 +405,39 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                       />
                     </Field>
                   ))}
-                  <Field
-                    label="Password"
-                    htmlFor="f-password"
-                    hint="Leave blank to keep the current password; type a new one (min 8) to change it."
-                    className="rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-sm transition-all duration-200 hover:border-logo-blue-300 hover:bg-logo-blue-50/70 [&>label]:text-[11px] [&>label]:font-bold [&>label]:tracking-[0.12em] [&>label]:text-logo-blue-700 [&>label]:uppercase"
-                  >
-                    <Input
-                      id="f-password"
-                      name="customer-password"
-                      type="password"
-                      autoComplete="new-password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                    />
-                  </Field>
+                  {isAdmin && (
+                    <>
+                      <Field
+                        label="Reset password"
+                        htmlFor="f-password"
+                        hint="Leave blank to keep the current password; type a new one (min 8) and save to reset it. The current password is never shown."
+                        className="rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-sm transition-all duration-200 hover:border-logo-blue-300 hover:bg-logo-blue-50/70 [&>label]:text-[11px] [&>label]:font-bold [&>label]:tracking-[0.12em] [&>label]:text-logo-blue-700 [&>label]:uppercase"
+                      >
+                        <Input
+                          id="f-password"
+                          name="customer-password"
+                          type="password"
+                          autoComplete="new-password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="••••••••"
+                        />
+                      </Field>
+                      <Field
+                        label="Password last changed"
+                        htmlFor="f-password-changed"
+                        className="rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-sm transition-all duration-200 hover:border-logo-blue-300 hover:bg-logo-blue-50/70 [&>label]:text-[11px] [&>label]:font-bold [&>label]:tracking-[0.12em] [&>label]:text-logo-blue-700 [&>label]:uppercase"
+                      >
+                        <Input
+                          id="f-password-changed"
+                          type="text"
+                          value={formatPasswordChangedAt(user.PasswordChangedAt)}
+                          readOnly
+                          aria-readonly="true"
+                        />
+                      </Field>
+                    </>
+                  )}
                   {isAdmin && (
                     <Checkbox
                       label="Active — can sign in"
@@ -416,6 +481,68 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                 </Button>
               </div>
             </form>
+
+            {isSelf && !isAdmin && (
+              <Card>
+                <CardHeader
+                  title="Change password"
+                  description={`Password last changed: ${formatPasswordChangedAt(user.PasswordChangedAt)}`}
+                  action={
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-logo-blue-50 text-logo-blue-700 ring-1 ring-logo-blue-100 ring-inset">
+                      <IconShield className="h-5 w-5" />
+                    </span>
+                  }
+                />
+                <form onSubmit={changePassword} autoComplete="off" className="px-5 py-5 sm:px-6">
+                  {passwordError && (
+                    <div className="mb-4">
+                      <Alert>{passwordError}</Alert>
+                    </div>
+                  )}
+                  <div className="grid gap-3.5 sm:grid-cols-3">
+                    <Field label="Current password" htmlFor="pw-current">
+                      <Input
+                        id="pw-current"
+                        type="password"
+                        autoComplete="current-password"
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                        placeholder="••••••••"
+                        required
+                      />
+                    </Field>
+                    <Field label="New password" htmlFor="pw-new" hint="At least 8 characters.">
+                      <Input
+                        id="pw-new"
+                        type="password"
+                        autoComplete="new-password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="••••••••"
+                        required
+                      />
+                    </Field>
+                    <Field label="Confirm new password" htmlFor="pw-confirm">
+                      <Input
+                        id="pw-confirm"
+                        type="password"
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="••••••••"
+                        required
+                      />
+                    </Field>
+                  </div>
+                  <div className="mt-4 flex justify-end">
+                    <Button type="submit" variant="gold" loading={changingPassword}>
+                      {!changingPassword && <IconCheck className="h-4.5 w-4.5" />}
+                      {changingPassword ? "Changing…" : "Change password"}
+                    </Button>
+                  </div>
+                </form>
+              </Card>
+            )}
 
             {isAdmin && (user.Roles || []).includes("customer") && (
               <Suspense fallback={null}>

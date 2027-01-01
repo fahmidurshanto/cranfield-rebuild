@@ -5,6 +5,7 @@ import { requireUserAuth } from "../middleware/auth.js";
 import { featureMap } from "../lib/featureMap.js";
 import { newId } from "../lib/tokens.js";
 import { pageMeta, parsePaging } from "../lib/pagination.js";
+import { rateLimit } from "../lib/rateLimit.js";
 
 // Phase 2 + 3A: user/customer management on the EXISTING `users` collection.
 // Hard rules: exact field names, no migration/rename/drop, unknown/embedded
@@ -62,7 +63,7 @@ type DynamicFieldListName = keyof typeof DYNAMIC_FIELD_LISTS;
 
 // Never accepted from any client body (privilege/legacy internals).
 const FORBIDDEN = [
-  "_id", "ActivationId", "ActivationIdExpiry",
+  "_id", "ActivationId", "ActivationIdExpiry", "PasswordChangedAt",
   "RolesAllowedToRead", "RolesAllowedToWrite",
   "RolesAllowedToUpdate", "RolesAllowedToDelete",
   "IdsAllowedToRead", "IdsAllowedToWrite",
@@ -188,6 +189,9 @@ userRouter.post("/createCustomer", featureMap("user/createcustomer"), async (req
   if (plainPassword.length < 8) {
     return res.status(400).json({ message: "Password must be at least 8 characters" });
   }
+  if (plainPassword.length > 200) {
+    return res.status(400).json({ message: "Password is too long" });
+  }
   const passwordHash = await bcrypt.hash(plainPassword, 10);
 
   const doc: any = {
@@ -197,6 +201,7 @@ userRouter.post("/createCustomer", featureMap("user/createcustomer"), async (req
     DisplayName: String(body.DisplayName || "").trim() || `${FirstName} ${LastName}`,
     Email,
     Password: passwordHash,
+    PasswordChangedAt: new Date(),
     Phone: typeof body.Phone === "string" ? body.Phone : "",
     DateOfBirth: body.DateOfBirth ? new Date(body.DateOfBirth) : null,
     NRIC: typeof body.NRIC === "string" ? body.NRIC : "",
@@ -225,6 +230,68 @@ userRouter.post("/createCustomer", featureMap("user/createcustomer"), async (req
   const created: any = await User.create(doc);
   return res.status(201).json({ IsSuccess: true, Data: sanitize(created.toObject()) });
 });
+
+// POST /user/change-password — a customer changes their OWN password
+// (2027-01-01, Saad vai's request). The current password is verified
+// server-side against the stored bcrypt hash; only the new hash and
+// PasswordChangedAt are stored. The plain password is never stored or
+// returned, so an admin can see WHEN it changed and can reset it, but
+// can never see what it is. Existing access/refresh tokens are not
+// revoked by a password change (same behaviour as an admin reset).
+const changePasswordLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  key: (req) => `change-password:${req.auth?.UserId || req.ip || "unknown"}`,
+});
+
+userRouter.post(
+  "/change-password",
+  featureMap("user/changepassword"),
+  changePasswordLimit,
+  async (req: Request, res: Response) => {
+    if (!(req.auth?.Roles || []).includes("customer")) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+    const body = req.body || {};
+    const current = typeof body.CurrentPassword === "string" ? body.CurrentPassword : "";
+    const next = typeof body.NewPassword === "string" ? body.NewPassword : "";
+    const confirm = typeof body.ConfirmPassword === "string" ? body.ConfirmPassword : "";
+    if (!current) {
+      return res.status(400).json({ message: "Current password is required" });
+    }
+    if (next.length < 8) {
+      return res.status(400).json({ message: "Password must be at least 8 characters" });
+    }
+    if (next.length > 200) {
+      return res.status(400).json({ message: "Password is too long" });
+    }
+    if (confirm !== next) {
+      return res.status(400).json({ message: "New password and confirmation do not match" });
+    }
+    if (next === current) {
+      return res.status(400).json({ message: "New password must be different from the current password" });
+    }
+    const existing = await findUser(String(req.auth!.UserId));
+    if (!existing || !existing.Password) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    const matched = await bcrypt.compare(current, String(existing.Password));
+    if (!matched) {
+      return res.status(400).json({ message: "Current password is incorrect" });
+    }
+    const updated: any = await User.findOneAndUpdate(
+      { _id: existing._id },
+      {
+        $set: {
+          Password: await bcrypt.hash(next, 10),
+          PasswordChangedAt: new Date(),
+        },
+      },
+      { returnDocument: "after" },
+    ).lean();
+    return res.json({ IsSuccess: true, Data: sanitize(updated) });
+  },
+);
 
 // Phase 3A: embedded Property lists (FinancialSummaryList, ServiceAnalysisList,
 // PrimaryEntityList, ThirdPartyEntityList). Exact old row shape:
@@ -429,7 +496,7 @@ async function updateUser(req: Request, res: Response) {
     // Embedded trust lists are admin-only too (old customer view was
     // read-only); reject explicitly instead of silently dropping the edit.
     const escalation = [
-      "Roles", "Active", ...EMBEDDED_LISTS,
+      "Roles", "Active", "Password", ...EMBEDDED_LISTS,
       ...Object.keys(DYNAMIC_FIELD_LISTS), ...FORBIDDEN,
     ].filter(
       (f) => f in body,
@@ -512,12 +579,20 @@ async function updateUser(req: Request, res: Response) {
     }
   }
 
-  // Password changes only on an explicit non-empty Password field.
-  if (typeof body.Password === "string" && body.Password.length > 0) {
+  // Admin password reset only on an explicit non-empty Password field
+  // (a customer sending Password here is rejected above; customers use
+  // POST /user/change-password, which verifies the current password).
+  // Only the bcrypt hash is stored; the plain password is never kept
+  // or returned, and PasswordChangedAt records when it was set.
+  if (admin && typeof body.Password === "string" && body.Password.length > 0) {
     if (body.Password.length < 8) {
       return res.status(400).json({ message: "Password must be at least 8 characters" });
     }
+    if (body.Password.length > 200) {
+      return res.status(400).json({ message: "Password is too long" });
+    }
     updates.Password = await bcrypt.hash(body.Password, 10);
+    updates.PasswordChangedAt = new Date();
   }
   if (!Object.keys(updates).length) {
     return res.json({ IsSuccess: true, Data: sanitize(existing) });

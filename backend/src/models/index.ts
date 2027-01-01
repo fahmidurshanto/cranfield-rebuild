@@ -54,6 +54,10 @@ const userSchema = new Schema(
     Email: String,
     Phone: String,
     Password: String,
+    // Additive (2027-01-01): when the password was last set/changed.
+    // Absent on existing records = not recorded; never backfilled.
+    // The password itself is only ever a bcrypt hash, never shown.
+    PasswordChangedAt: Date,
     ActivationId: String,
     ActivationIdExpiry: Date,
     Active: Boolean,

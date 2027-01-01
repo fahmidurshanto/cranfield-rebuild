@@ -65,6 +65,7 @@ export const FALLBACK_ROLES: Record<string, string[]> = {
   "user/getbyemail": ["admin"],
   "user/createcustomer": ["admin"],
   "user/update": ["admin", "customer", "appuser"],
+  "user/changepassword": ["customer", "appuser"], // own password only (2027-01-01)
   "user/delete": ["admin"],
   "storage/uploadfile": ["admin", "customer", "appuser"], // own-document upload (2026-12-27)
   "storage/getfiles": ["admin", "customer", "appuser"],
