@@ -10,11 +10,7 @@ import {
   Alert,
   Card,
   IconArrowRight,
-  IconFile,
-  IconFolder,
-  IconShield,
   IconUser,
-  IconUsers,
   Skeleton,
 } from "@/components/ui";
 
@@ -145,37 +141,33 @@ export default function DashboardPage() {
   );
 
   if (!isAdmin) {
-    // Old Angular customer dashboard: five cards into the customer's own
-    // record — Personal, Financial Summary, Entities, Service Analysis,
-    // Documents. No extra figures.
-    const cards = user?.id
-      ? [
-          { label: "Personal", href: `/users/${user.id}`, icon: <IconUser className="h-6 w-6" /> },
-          { label: "Financial Summary", href: `/users/${user.id}`, icon: <IconFile className="h-6 w-6" /> },
-          { label: "Entities", href: `/users/${user.id}`, icon: <IconUsers className="h-6 w-6" /> },
-          { label: "Service Analysis", href: `/users/${user.id}`, icon: <IconShield className="h-6 w-6" /> },
-          { label: "Documents", href: `/users/${user.id}/document`, icon: <IconFolder className="h-6 w-6" /> },
-        ]
-      : [];
+    // One entry into the customer's own record: every section (Personal,
+    // Financial Summary, Trust & compliance, Entities, Service Analysis,
+    // Documents) is on that single page, one after another — separate
+    // cards for each section only led to the same page.
     return (
       <AppShell hero={hero}>
         <div className="space-y-4 sm:space-y-5">
           <PortalMessageBanners />
-        <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {cards.map((card) => (
-            <Link key={card.label} href={card.href} className="group">
-              <Card className="flex items-center gap-4 p-6 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:border-logo-blue-300 group-hover:shadow-lift">
+          {user?.id && (
+            <Link href={`/users/${user.id}`} className="group block">
+              <Card className="flex items-center gap-4 p-6 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:border-logo-blue-300 group-hover:shadow-lift sm:p-7">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-logo-blue-500 to-logo-blue-900 text-gold-300 shadow-[0_10px_24px_-10px_rgb(13_79_156/0.9)] ring-1 ring-gold-400/60 ring-inset">
-                  {card.icon}
+                  <IconUser className="h-6 w-6" />
                 </span>
-                <span className="min-w-0 flex-1 font-display text-lg font-bold tracking-tight text-navy-950">
-                  {card.label}
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-lg font-bold tracking-tight text-navy-950">
+                    My details
+                  </span>
+                  <span className="mt-0.5 block text-sm text-slate-500">
+                    Personal, financial summary, entities, service analysis
+                    and documents — all in one place.
+                  </span>
                 </span>
                 <IconArrowRight className="h-5 w-5 shrink-0 text-slate-300 transition-colors group-hover:text-logo-blue-600" />
               </Card>
             </Link>
-          ))}
-        </div>
+          )}
         </div>
       </AppShell>
     );

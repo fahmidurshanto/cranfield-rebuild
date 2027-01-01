@@ -423,8 +423,25 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
               </Suspense>
             )}
 
-            <div data-embedded-lists className="grid items-start gap-4 lg:grid-cols-2">
-              {LISTS.map((list) => (
+            <div
+              data-embedded-lists
+              className={
+                isAdmin
+                  ? "grid items-start gap-4 lg:grid-cols-2"
+                  : // Customer: every section one after another on the
+                    // single all-details page, in reading order.
+                    "grid items-start gap-4"
+              }
+            >
+              {(isAdmin
+                ? LISTS
+                : [
+                    LISTS[0], // Financial summary
+                    LISTS[2], // Primary entities
+                    LISTS[3], // 3rd-party entities / marketing agents
+                    LISTS[1], // Service analysis
+                  ]
+              ).map((list) => (
                 <EmbeddedListEditor
                   key={`${id}-${list.key}`}
                   title={list.title}
@@ -459,6 +476,25 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                 />
               ))}
             </div>
+
+            {!isAdmin && (
+              <Card>
+                <CardHeader
+                  title="Documents"
+                  description="Your documents held by Cranfield Commonwealth Trust Limited"
+                  action={
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-logo-blue-50 text-logo-blue-700 ring-1 ring-logo-blue-100 ring-inset">
+                      <IconFolder className="h-5 w-5" />
+                    </span>
+                  }
+                />
+                <div className="px-5 py-5 sm:px-6">
+                  <ButtonLink href={`/users/${id}/document`} variant="gold">
+                    <IconFolder className="h-4.5 w-4.5" /> View documents
+                  </ButtonLink>
+                </div>
+              </Card>
+            )}
           </>
         )}
       </div>
